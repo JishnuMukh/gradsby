@@ -1,0 +1,13 @@
+node_modules
+.output
+.wxt
+dist
+coverage
+test-results
+playwright-report
+.env
+.env.*
+.DS_Store
+.claude/settings.local.json
+# Real audits, even sanitized ones, stay off the repo. Only synthetic fixtures are committed.
+tests/fixtures/private/

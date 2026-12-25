@@ -1,0 +1,99 @@
+@import "@fontsource-variable/schibsted-grotesk/wght.css";
+@import "@fontsource-variable/public-sans/wght.css";
+@import "@fontsource-variable/spline-sans-mono/wght.css";
+@import "tailwindcss" source(none);
+@source "../entrypoints";
+@source "../src";
+
+:root {
+  color-scheme: light;
+  --paper: #f7f6f2;
+  --sheet: #fdfcfa;
+  --well: #eeece5;
+  --ink: #16191d;
+  --ink-2: #535a63;
+  --rule: #dcdad2;
+  --rule-strong: #8a8a82;
+  --gain: #0e6245;
+  --gain-wash: #e3eee7;
+  --warn: #8a4e05;
+  --warn-wash: #f7ead5;
+  --stop: #b42318;
+  --stop-wash: #f9e4e0;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #111315;
+  --sheet: #181b1e;
+  --well: #202429;
+  --ink: #ecedef;
+  --ink-2: #a5acb5;
+  --rule: #2a2e35;
+  --rule-strong: #6c747e;
+  --gain: #5fc59a;
+  --gain-wash: #14291f;
+  --warn: #e2a951;
+  --warn-wash: #2d2313;
+  --stop: #f58a7e;
+  --stop-wash: #331916;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-well: var(--well);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-gain: var(--gain);
+  --color-gain-wash: var(--gain-wash);
+  --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
+  --color-stop: var(--stop);
+  --color-stop-wash: var(--stop-wash);
+  --font-display: "Schibsted Grotesk Variable", "Avenir Next", sans-serif;
+  --font-sans: "Public Sans Variable", "Avenir Next", sans-serif;
+  --font-mono: "Spline Sans Mono Variable", ui-monospace, monospace;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+@utility figure {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: a user preference outranks every component */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: a user preference outranks every component */
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "generatedAt": "2026-12-25T00:00:00.000Z",
+  "source": "LedgerPath sample data",
+  "note": "These schools are fictional and the figures are examples. Enter your own school’s rates below.",
+  "schools": [
+    { "id": 1, "name": "Sample Public University", "state": "ZZ", "inState": 12000, "outOfState": 31200 },
+    { "id": 2, "name": "Sample Regional State College", "state": "ZZ", "inState": 8400, "outOfState": 19200 },
+    { "id": 3, "name": "Sample Private University", "state": "ZZ", "inState": 48000, "outOfState": 48000 },
+    { "id": 4, "name": "Sample Liberal Arts College", "state": "ZZ", "inState": 39600, "outOfState": 39600 },
+    { "id": 5, "name": "Sample Community College", "state": "ZZ", "inState": 4800, "outOfState": 10800 }
+  ]
+}

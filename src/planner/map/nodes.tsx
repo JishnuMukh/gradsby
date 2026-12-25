@@ -1,0 +1,109 @@
+import { Handle, type Node, type NodeProps, Position } from '@xyflow/react';
+import type { TermCost } from '../../core/finance';
+import { type Course, termLabel } from '../../core/schema';
+import { money, plural } from '../format';
+import type { MapColumn } from './layout';
+
+export type CourseTone = 'satisfied' | 'blocked' | 'bottleneck' | 'plain';
+
+export type CourseNodeData = {
+  course: Course;
+  tone: CourseTone;
+  note: string;
+  dimmed: boolean;
+  chosen: boolean;
+};
+export type CourseFlowNode = Node<CourseNodeData, 'course'>;
+
+export type TermNodeData = {
+  column: MapColumn;
+  cost: TermCost | null;
+  fullTimeCredits: number;
+  dropTarget: boolean;
+};
+export type TermFlowNode = Node<TermNodeData, 'term'>;
+export type MapNode = CourseFlowNode | TermFlowNode;
+
+const TONE: Record<CourseTone, string> = {
+  satisfied: 'border-rule bg-paper text-ink-2',
+  blocked: 'border-stop bg-stop-wash',
+  bottleneck: 'border-warn bg-warn-wash',
+  plain: 'border-rule-strong bg-sheet',
+};
+const NOTE_TONE: Record<CourseTone, string> = {
+  satisfied: 'text-ink-2',
+  blocked: 'font-semibold text-stop',
+  bottleneck: 'font-semibold text-warn',
+  plain: 'text-ink-2',
+};
+
+export function CourseNode({ data }: NodeProps<CourseFlowNode>) {
+  const { course, tone, note, dimmed, chosen } = data;
+  return (
+    <div
+      className={`flex h-full flex-col justify-center rounded-md border px-2 ${TONE[tone]} ${course.placeholder ? 'border-dashed' : ''} ${chosen ? 'outline-2 outline-ink outline-offset-1' : ''}`}
+    >
+      <Handle
+        type="target"
+        position={Position.Left}
+        aria-label={`Prerequisites of ${course.code}`}
+      />
+      <div className={dimmed ? 'opacity-35' : undefined}>
+        <div className="figure flex items-baseline justify-between gap-2 text-[13px]">
+          <span className="truncate font-semibold">{course.code}</span>
+          <span className="shrink-0 text-ink-2">{course.credits} cr</span>
+        </div>
+        <div className="truncate text-[13px] leading-[1.35]">{course.title}</div>
+        {note ? (
+          <div className={`truncate text-[12px] leading-[1.35] ${NOTE_TONE[tone]}`}>{note}</div>
+        ) : null}
+      </div>
+      <Handle
+        type="source"
+        position={Position.Right}
+        aria-label={`Courses that need ${course.code}`}
+      />
+    </div>
+  );
+}
+
+function columnTitle(column: MapColumn): string {
+  if (column.term) return termLabel(column.term);
+  return column.kind === 'before' ? 'Done or in progress' : 'Not placed';
+}
+
+function TermStatus({ cost, fullTimeCredits }: Pick<TermNodeData, 'cost' | 'fullTimeCredits'>) {
+  if (!cost) return null;
+  const total = cost.credits + cost.communityCollegeCredits;
+  if (total === 0) return null;
+  const partTime = cost.term.season !== 'Summer' && cost.credits < fullTimeCredits;
+  return (
+    <>
+      <div className="figure flex justify-between text-[13px]">
+        <span>{total} cr</span>
+        <span>{money(cost.net)}</span>
+      </div>
+      {partTime ? <div className="font-semibold text-[12px] text-warn">Below full-time</div> : null}
+    </>
+  );
+}
+
+export function TermNode({ data }: NodeProps<TermFlowNode>) {
+  const { column, cost, fullTimeCredits, dropTarget } = data;
+  const empty = column.kind === 'term' && column.courseIds.length === 0;
+  const sliver = empty && column.term?.season === 'Summer';
+  return (
+    <section
+      aria-label={`${columnTitle(column)}, ${plural(column.courseIds.length, 'course')}`}
+      className={`h-full rounded-md border px-2 pt-2 ${dropTarget ? 'border-ink bg-well' : empty || column.kind !== 'term' ? 'border-rule border-dashed' : 'border-rule bg-well/50'}`}
+    >
+      <h3
+        className={`font-bold font-display text-[14px] leading-tight ${sliver ? 'whitespace-nowrap font-medium text-ink-2 [writing-mode:vertical-rl]' : ''}`}
+      >
+        {columnTitle(column)}
+      </h3>
+      <TermStatus cost={cost} fullTimeCredits={fullTimeCredits} />
+      {empty && !sliver ? <p className="mt-0.5 text-[12px] text-ink-2">Empty</p> : null}
+    </section>
+  );
+}
