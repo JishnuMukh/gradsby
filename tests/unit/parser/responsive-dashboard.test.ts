@@ -122,7 +122,7 @@ describe('personal data outside the header card', () => {
        <h2>Degree for Faye Testerson 900000001 faye@example.edu GPA 3.99</h2><p>Credits required: 30</p>
        <p>Still needed:</p><p>1 Class in CS 101</p></main>`,
     );
-    expect(audit.blocks[0]?.title).toBe('Degree for');
+    expect(audit.blocks[0]?.title).toBe('Requirements');
     expect(JSON.stringify(audit)).not.toMatch(/Faye|900000001|example\.edu|3\.99/);
   });
 });
@@ -204,6 +204,121 @@ describe('layout tolerance', () => {
       ),
     );
     expect(audit.startTerm).toEqual({ year: 2027, season: 'Spring' });
+  });
+});
+
+describe('grades', () => {
+  const graded = (grade: string, term = 'Fall 2024') =>
+    parseOk(
+      page(
+        `<table><tr><td>CS 101</td><td>Intro</td><td>A</td><td>3</td><td>Fall 2023</td></tr>
+         <tr><td>CS 102</td><td>Next</td><td>${grade}</td><td>3</td><td>${term}</td></tr></table>`,
+      ),
+    );
+  const statusOf = (grade: string, term?: string) =>
+    graded(grade, term).audit.courses.find((entry) => entry.id === 'CS 102')?.status;
+
+  it.each(['A', 'B+', 'C-', 'D', 'P', 'S', 'CR'])('counts %s as passed', (grade) => {
+    expect(statusOf(grade)).toBe('completed');
+  });
+
+  it.each(['F', 'FN', 'WX', 'UN', 'NCR', 'WP', 'NR', 'ZZ'])(
+    'never counts %s as passed',
+    (grade) => {
+      expect(statusOf(grade)).toBeUndefined();
+    },
+  );
+
+  it('says so when it leaves out a course with a grade it does not know', () => {
+    expect(graded('ZZ').warnings.join(' ')).toContain('CS 102 has no grade LedgerPath can read');
+  });
+
+  it.each(['RG', 'PREREG', 'IP', '--'])('reads %s as in progress until a term after', (grade) => {
+    expect(statusOf(grade, 'Spring 2027')).toBe('in-progress');
+    expect(statusOf(grade, 'Summer 2026')).toBe('in-progress');
+    expect(statusOf(grade, 'Fall 2024')).toBeUndefined();
+    expect(graded(grade, 'Fall 2024').audit.unclear?.map((entry) => entry.id)).toEqual(['CS 102']);
+  });
+
+  it.each(['F', 'W'])('counts %s as not earned even with credits in parentheses', (grade) => {
+    const { audit } = parseOk(
+      page(
+        `<table><tr><td>CS 101</td><td>Intro</td><td>A</td><td>3</td><td>Fall 2023</td></tr>
+         <tr><td>CS 102</td><td>Next</td><td>${grade}</td><td>(3)</td><td>Fall 2026</td></tr></table>`,
+      ),
+    );
+    expect(audit.courses.map((entry) => entry.id)).toEqual(['CS 101']);
+    expect(audit.unclear).toBeUndefined();
+  });
+
+  it('reads a blank grade as in progress only while its term is open', () => {
+    expect(statusOf('', 'Spring 2027')).toBe('in-progress');
+    expect(statusOf('', 'Fall 2024')).toBeUndefined();
+  });
+});
+
+describe('minimums and overlaps', () => {
+  it.each([
+    'A minimum of 30 credits must be taken in residence',
+    '12 more credits at the 3000 level or above',
+    '12 Credits in @ 3@ or 4@',
+  ])('does not turn "%s" into courses', (text) => {
+    const { audit, warnings } = parseOk(
+      page(
+        `<table><tr><td>CS 101</td><td>Intro</td><td>A</td><td>3</td><td>Fall 2024</td></tr></table>
+         <p>Still needed:</p><p>${text}</p>`,
+      ),
+    );
+    expect(audit.courses).toHaveLength(1);
+    expect(warnings.join(' ')).toContain('no extra course was added');
+  });
+
+  it('keeps a writing-intensive requirement, which is a real course', () => {
+    const { audit } = parseOk(needed('1 Class in @ 3@ or 4@ with Attribute = WI'));
+    expect(audit.courses).toHaveLength(1);
+    expect(audit.courses[0]?.title).toContain('attribute WI');
+  });
+
+  it('reads the credits still needed, not the credits taken', () => {
+    const { audit } = parseOk(needed('You have taken 90 credits and need 6 more credits'));
+    expect(audit.courses.reduce((sum, entry) => sum + entry.credits, 0)).toBe(6);
+  });
+});
+
+describe('what a reader has to be told', () => {
+  it('keeps its warnings with the audit, except those the planner raises itself', () => {
+    const { audit, warnings } = parseOk(needed('1 Class in CS 101'));
+    expect(audit.notes?.join(' ')).toContain('1 remaining class, so 3 credits were assumed');
+    // The planner raises this one itself, so repeating it would only add noise.
+    expect(warnings.join(' ')).toContain('does not list prerequisites');
+    expect(audit.notes?.join(' ')).not.toContain('does not list prerequisites');
+  });
+
+  it('warns about schools on quarters', () => {
+    const { warnings } = parseOk(
+      page(
+        '<table><tr><td>CS 101</td><td>Intro</td><td>A</td><td>5</td><td>Winter 2026</td></tr></table>',
+      ),
+    );
+    expect(warnings.join(' ')).toContain('LedgerPath plans semesters');
+  });
+
+  it('never uses a name in a heading as the program', () => {
+    const { audit } = parseOk(
+      `<main><p>Degree Works</p><h2>Jordan Q Realname</h2><p>Credits required: 120</p>
+       <p>Still needed:</p><p>1 Class in CS 101</p></main>`,
+    );
+    expect(audit.program).toBe('');
+  });
+
+  it('reads a prerequisite with a grade rule as one course', () => {
+    const { audit } = parseOk(
+      `${needed('1 Class in CS 201')}<p>Still needed:</p><p>1 Class in CS 301</p>
+       <p>CS 301 Prerequisite: C or better in CS 201</p>`,
+    );
+    expect(audit.edges).toEqual([
+      { from: 'CS 201', to: 'CS 301', kind: 'prereq', source: 'audit' },
+    ]);
   });
 });
 

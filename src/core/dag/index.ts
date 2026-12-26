@@ -6,6 +6,7 @@ export {
   finalTerm,
   moveCourse,
   type PresetOptions,
+  refitPlan,
 } from './scenarios';
 export * from './types';
 export { validatePlan } from './validate';

@@ -1,6 +1,6 @@
 import { type Edge, MarkerType } from '@xyflow/react';
 import type { GraphAnalysis, PlanIssue } from '../../core/dag';
-import type { MapCourses } from './layout';
+import type { MapColumn, MapCourses } from './layout';
 
 export function buildEdges(
   courses: MapCourses,
@@ -37,4 +37,15 @@ export function buildEdges(
       },
     };
   });
+}
+
+/**
+ * In the term view the columns already show that a finished course comes first and that a corequisite
+ * shares its term. Those lines stay hidden until a course they belong to is selected.
+ */
+export function isSettled(edge: Edge, columns: MapColumn[], related: Set<string> | null): boolean {
+  if (edge.label) return false;
+  if (related?.has(edge.source) && related.has(edge.target)) return false;
+  const from = columns.find((column) => column.courseIds.includes(edge.source));
+  return from?.kind === 'before' || (from?.courseIds.includes(edge.target) ?? false);
 }

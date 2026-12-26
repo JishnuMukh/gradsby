@@ -13,14 +13,22 @@ import {
 } from '../../core/schema';
 
 export const NODE_WIDTH = 158;
-export const NODE_HEIGHT = 68;
+/** Fits a two-line title and a note, so names are not cut short. */
+const NODE_HEIGHT = 80;
+/** Finished courses are context, so they give their room to the ones still to plan. */
+const DONE_WIDTH = 96;
+const DONE_HEIGHT = 44;
 export const HEADER_HEIGHT = 74;
 const NODE_GAP = 10;
 const COLUMN_PADDING = 6;
-const COLUMN_GAP = 20;
-const EMPTY_SUMMER_WIDTH = 34;
-const SPARE_WIDTH = 92;
-const FULL_WIDTH = NODE_WIDTH + COLUMN_PADDING * 2;
+const COLUMN_GAP = 16;
+const EMPTY_WIDTH = 30;
+
+export function nodeSize(course: Course): { width: number; height: number } {
+  return course.status === 'remaining'
+    ? { width: NODE_WIDTH, height: NODE_HEIGHT }
+    : { width: DONE_WIDTH, height: DONE_HEIGHT };
+}
 
 export type ColumnKind = 'before' | 'term' | 'unplaced';
 
@@ -123,20 +131,27 @@ export function layoutByTerm(
     drafts.map((draft) => draft.courseIds),
     courses.edges,
   );
-  const tallest = Math.max(5, ...ordered.map((ids) => ids.length));
-  const height = HEADER_HEIGHT + tallest * (NODE_HEIGHT + NODE_GAP) + COLUMN_PADDING;
+  const rowHeight = (draft: { kind: ColumnKind }) =>
+    (draft.kind === 'before' ? DONE_HEIGHT : NODE_HEIGHT) + NODE_GAP;
+  const height =
+    HEADER_HEIGHT +
+    COLUMN_PADDING +
+    Math.max(
+      5 * (NODE_HEIGHT + NODE_GAP),
+      ...drafts.map((draft, index) => (ordered[index]?.length ?? 0) * rowHeight(draft)),
+    );
 
   const positions = new Map<string, MapPosition>();
   let x = 0;
   const columns = drafts.map((draft, index): MapColumn => {
     const courseIds = ordered[index] ?? [];
     const empty = draft.kind === 'term' && courseIds.length === 0;
-    const emptyWidth = draft.term?.season === 'Summer' ? EMPTY_SUMMER_WIDTH : SPARE_WIDTH;
-    const width = empty ? emptyWidth : FULL_WIDTH;
+    const nodeWidth = draft.kind === 'before' ? DONE_WIDTH : NODE_WIDTH;
+    const width = empty ? EMPTY_WIDTH : nodeWidth + COLUMN_PADDING * 2;
     courseIds.forEach((id, position) => {
       positions.set(id, {
         x: x + COLUMN_PADDING,
-        y: HEADER_HEIGHT + position * (NODE_HEIGHT + NODE_GAP),
+        y: HEADER_HEIGHT + position * rowHeight(draft),
       });
     });
     const column = { ...draft, courseIds, x, width, height };
@@ -152,12 +167,10 @@ export function layoutByPrerequisite(courses: MapCourses, analysis: GraphAnalysi
   const positions = new Map<string, MapPosition>();
 
   const graph = new Graph();
-  graph.setGraph({ rankdir: 'LR', nodesep: 14, ranksep: 72 });
+  graph.setGraph({ rankdir: 'LR', nodesep: 8, ranksep: 72 });
   graph.setDefaultEdgeLabel(() => ({}));
   for (const course of all) {
-    if (linked.has(course.id)) {
-      graph.setNode(course.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
-    }
+    if (linked.has(course.id)) graph.setNode(course.id, nodeSize(course));
   }
   const onCriticalPath = new Set(analysis.criticalPath);
   for (const edge of courses.edges) {
@@ -170,8 +183,8 @@ export function layoutByPrerequisite(courses: MapCourses, analysis: GraphAnalysi
   for (const id of graph.nodes()) {
     const node = graph.node(id);
     if (node?.x === undefined || node.y === undefined) continue;
-    positions.set(id, { x: node.x - NODE_WIDTH / 2, y: node.y - NODE_HEIGHT / 2 });
-    bottom = Math.max(bottom, node.y + NODE_HEIGHT / 2);
+    positions.set(id, { x: node.x - node.width / 2, y: node.y - node.height / 2 });
+    bottom = Math.max(bottom, node.y + node.height / 2);
   }
 
   const loose = all.filter((course) => !linked.has(course.id));

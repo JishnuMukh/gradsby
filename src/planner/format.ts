@@ -7,7 +7,8 @@ const dollars = new Intl.NumberFormat('en-US', {
 });
 
 export function money(value: number): string {
-  return dollars.format(Math.round(value)).replace('-', '−');
+  // Adding 0 turns a negated zero back into a plain one, which would otherwise print as −$0.
+  return dollars.format(Math.round(value) + 0).replace('-', '−');
 }
 
 export function signedMoney(value: number): string {

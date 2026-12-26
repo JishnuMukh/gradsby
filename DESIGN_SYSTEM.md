@@ -49,7 +49,8 @@ Themes switch on `data-theme` on `<html>`. React Flow's stylesheet reads the sam
 - Radius: 2px (`rounded-sm`) or 3px (`rounded-md`). Nothing rounder.
 - Separate things with a 1px rule or white space. No box shadows.
 - Do not put a bordered box inside another one. Term columns that hold course nodes are the exception.
-- Check layouts at 1280 × 800 and 1440 × 900.
+- Check layouts at 720 × 800, 1280 × 800 and 1440 × 900. Under 1100px (`wide:`) the cost panel moves
+  below the map and the page scrolls.
 
 ## Buttons
 
@@ -83,7 +84,7 @@ Each state has text or shape as well as colour.
 | Plain | `rule-strong` border on `sheet` | None |
 | Bottleneck | `warn` border on `warn-wash` | "Holds up N courses" |
 | Blocked | `stop` border on `stop-wash` | "Too early", "Not offered then" or "Not placed"; edge is dashed and labelled "Out of order" |
-| In progress | `rule` border, no fill, `ink-2` text | "In progress", in the "Done or in progress" column |
+| Done, in progress | `rule` border, no fill, `ink-2` text | Small card with its code and "Done" or "In progress", in the "Done or in progress" column |
 | Community college | As plain | "Community college" |
 | Placeholder | As its other state | Dashed border |
 | Selected | 2px `ink` outline | Unrelated courses fade; details open |

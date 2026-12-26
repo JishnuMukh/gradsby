@@ -10,7 +10,8 @@ export function compareToBaseline(
   aid: AidProfile,
 ): CostComparison | null {
   if (!cost.complete || !baseline.complete) return null;
-  const netDelta = toCents(cost.net - baseline.net);
+  // Totals are shown in whole dollars, so the difference is taken from the same figures.
+  const netDelta = Math.round(cost.net) - Math.round(baseline.net);
   const monthsEarlier =
     cost.lastTerm && baseline.lastTerm
       ? monthsBetweenTermEnds(cost.lastTerm, baseline.lastTerm)

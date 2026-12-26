@@ -50,7 +50,7 @@ function LedgerTable({ caption, columns, rows, total, emphasized }: LedgerTableP
             key={row.key}
             className={`border-rule border-b ${row.key === emphasized ? 'bg-well font-semibold' : ''}`}
           >
-            <th scope="row" className="py-1.5 pr-2 text-left font-medium">
+            <th scope="row" className="whitespace-nowrap py-1.5 pr-2 text-left font-medium">
               {row.label}
             </th>
             {row.cells.map((cell, index) => (
@@ -84,7 +84,10 @@ function sum(values: number[]): number {
 }
 
 function TermLedger({ cost }: { cost: ScenarioCost }) {
-  const rows = cost.terms.map((entry) => ({
+  const billed = cost.terms.filter(
+    (entry) => entry.credits + entry.communityCollegeCredits > 0 || entry.gross > 0,
+  );
+  const rows = billed.map((entry) => ({
     key: termKey(entry.term),
     label: termLabel(entry.term),
     cells: [
@@ -164,7 +167,7 @@ function comparisonCell(
   return comparison ? signedMoney(comparison.netDelta) : 'No baseline';
 }
 
-function PlansLedger({ scenarios, activeId, showEarnings }: PlansLedgerProps) {
+export function PlansLedger({ scenarios, activeId, showEarnings }: PlansLedgerProps) {
   const rows = scenarios.map(({ scenario, cost, comparison }) => ({
     key: scenario.id,
     label: SCENARIO_NAMES[scenario.id],

@@ -6,6 +6,8 @@ export default defineConfig({
   manifest: {
     name: 'LedgerPath for Degree Works',
     short_name: 'LedgerPath',
+    // First version with every API and CSS feature used here.
+    minimum_chrome_version: '117',
     description:
       'Plan remaining semesters, see prerequisite bottlenecks, and compare the cost of each graduation date. Runs only on your device.',
     permissions: ['activeTab', 'scripting', 'storage'],

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  annualLoanLimits,
   computeLoanYear,
   computeScenarioCost,
   LOAN_LIMIT_PRESETS,
@@ -158,4 +159,43 @@ it('presets add up to the published combined limits', () => {
     [dependent, independent].map((entry) => entry.subsidizedAnnual + entry.unsubsidizedAnnual),
   );
   expect(totals).toEqual([5500, 9500, 6500, 10_500, 7500, 12_500]);
+});
+
+describe('limits that follow credits earned', () => {
+  const loans = { ...LOANS.loans, byProgress: 'dependent' } as const;
+
+  it.each([
+    [0, 3500],
+    [29.5, 3500],
+    [30, 4500],
+    [59, 4500],
+    [60, 5500],
+  ])('uses the right year at %s credits', (credits, subsidizedAnnual) => {
+    expect(annualLoanLimits(loans, credits)).toEqual({
+      subsidizedAnnual,
+      unsubsidizedAnnual: 2000,
+    });
+  });
+
+  it('uses the entered amounts when no status is chosen', () => {
+    expect(annualLoanLimits({ ...LOANS.loans, subsidizedAnnual: 1234 }, 0).subsidizedAnnual).toBe(
+      1234,
+    );
+  });
+
+  it('raises the limit as a plan passes 30 and 60 credits', () => {
+    const { audit, scenario } = makePlan({
+      '2027-Fall': [15],
+      '2028-Spring': [15],
+      '2028-Fall': [15],
+      '2029-Spring': [15],
+      '2029-Fall': [15],
+      '2030-Spring': [15],
+    });
+    const cost = computeScenarioCost({ ...audit, creditsEarned: 0 }, scenario, TUITION, {
+      ...LOANS,
+      loans,
+    });
+    expect(cost.years.map((entry) => entry.loans?.subsidizedLimit)).toEqual([3500, 4500, 5500]);
+  });
 });

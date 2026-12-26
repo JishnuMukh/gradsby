@@ -41,6 +41,7 @@ export function CourseNode({ data }: NodeProps<CourseFlowNode>) {
   const { course, tone, note, dimmed, chosen } = data;
   return (
     <div
+      title={`${course.code}, ${course.title}`}
       className={`flex h-full flex-col justify-center rounded-md border px-2 ${TONE[tone]} ${course.placeholder ? 'border-dashed' : ''} ${chosen ? 'outline-2 outline-ink outline-offset-1' : ''}`}
     >
       <Handle
@@ -48,12 +49,20 @@ export function CourseNode({ data }: NodeProps<CourseFlowNode>) {
         position={Position.Left}
         aria-label={`Prerequisites of ${course.code}`}
       />
-      <div className={dimmed ? 'opacity-35' : undefined}>
+      <div className={dimmed ? 'opacity-70' : undefined}>
         <div className="figure flex items-baseline justify-between gap-2 text-[13px]">
-          <span className="truncate font-semibold">{course.code}</span>
-          <span className="shrink-0 text-ink-2">{course.credits} cr</span>
+          <span
+            className={`truncate font-semibold ${course.placeholder ? 'text-[12px] tracking-tight' : ''}`}
+          >
+            {course.code}
+          </span>
+          {tone === 'satisfied' ? null : (
+            <span className="shrink-0 text-ink-2">{course.credits} cr</span>
+          )}
         </div>
-        <div className="truncate text-[13px] leading-[1.35]">{course.title}</div>
+        {tone === 'satisfied' ? null : (
+          <div className="line-clamp-2 text-[13px] leading-[1.3]">{course.title}</div>
+        )}
         {note ? (
           <div className={`truncate text-[12px] leading-[1.35] ${NOTE_TONE[tone]}`}>{note}</div>
         ) : null}
@@ -91,19 +100,17 @@ function TermStatus({ cost, fullTimeCredits }: Pick<TermNodeData, 'cost' | 'full
 export function TermNode({ data }: NodeProps<TermFlowNode>) {
   const { column, cost, fullTimeCredits, dropTarget } = data;
   const empty = column.kind === 'term' && column.courseIds.length === 0;
-  const sliver = empty && column.term?.season === 'Summer';
   return (
     <section
       aria-label={`${columnTitle(column)}, ${plural(column.courseIds.length, 'course')}`}
-      className={`h-full rounded-md border px-2 pt-2 ${dropTarget ? 'border-ink bg-well' : empty || column.kind !== 'term' ? 'border-rule border-dashed' : 'border-rule bg-well/50'}`}
+      className={`h-full rounded-md border pt-2 ${empty ? 'px-1' : 'px-2'} ${dropTarget ? 'border-ink bg-well' : empty || column.kind !== 'term' ? 'border-rule border-dashed' : 'border-rule bg-well/50'}`}
     >
       <h3
-        className={`font-bold font-display text-[14px] leading-tight ${sliver ? 'whitespace-nowrap font-medium text-ink-2 [writing-mode:vertical-rl]' : ''}`}
+        className={`font-bold font-display text-[14px] leading-tight ${empty ? 'whitespace-nowrap font-medium text-ink-2 [writing-mode:vertical-rl]' : ''}`}
       >
         {columnTitle(column)}
       </h3>
       <TermStatus cost={cost} fullTimeCredits={fullTimeCredits} />
-      {empty && !sliver ? <p className="mt-0.5 text-[12px] text-ink-2">Empty</p> : null}
     </section>
   );
 }

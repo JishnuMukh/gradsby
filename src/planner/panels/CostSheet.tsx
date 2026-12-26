@@ -1,6 +1,11 @@
 import { useEffect, useId, useState } from 'react';
 import { parseSchoolIndex, type SchoolIndex, tuitionFromSchool } from '../../core/finance';
-import type { TuitionProfile } from '../../core/schema';
+import {
+  PRICE_FIELDS,
+  type PriceField,
+  samplePrices,
+  type TuitionProfile,
+} from '../../core/schema';
 import { Button, NumberField, Segmented } from '../ui/controls';
 import { Sheet, SheetSection } from '../ui/Sheet';
 
@@ -11,20 +16,13 @@ interface CostSheetProps {
   onClose: () => void;
 }
 
-type MoneyKey = {
-  [K in keyof TuitionProfile]: TuitionProfile[K] extends number ? K : never;
-}[keyof TuitionProfile];
-
 interface FieldSpec {
-  key: MoneyKey;
+  key: PriceField;
   label: string;
   hint?: string;
 }
 
-const TUITION_FIELDS: FieldSpec[] = [
-  { key: 'flatRatePerTerm', label: 'Flat rate per term', hint: 'Fall or Spring, inside the band' },
-  { key: 'belowBandPerCredit', label: 'Per credit, below the band' },
-  { key: 'overloadPerCredit', label: 'Per credit, above the band' },
+const OTHER_TUITION_FIELDS: FieldSpec[] = [
   { key: 'summerPerCredit', label: 'Per credit, summer' },
   { key: 'communityCollegePerCredit', label: 'Per credit, community college' },
 ];
@@ -64,10 +62,12 @@ function SchoolLookup({ tuition, onChange }: Pick<CostSheetProps, 'tuition' | 'o
   }, []);
 
   if (failed) return <p>The school list could not be read. Enter your rates below.</p>;
-  const match = index?.schools.find((school) => school.name === query) ?? null;
+
+  if (!index || index.schools.length === 0) return null;
+  const match = index.schools.find((school) => school.name === query);
 
   return (
-    <div>
+    <SheetSection title="Start from a school">
       <label className="block" htmlFor={`${listId}-input`}>
         School
       </label>
@@ -79,7 +79,7 @@ function SchoolLookup({ tuition, onChange }: Pick<CostSheetProps, 'tuition' | 'o
         onChange={(event) => setQuery(event.target.value)}
       />
       <datalist id={listId}>
-        {index?.schools.map((school) => (
+        {index.schools.map((school) => (
           <option key={school.id} value={school.name} />
         ))}
       </datalist>
@@ -95,43 +95,60 @@ function SchoolLookup({ tuition, onChange }: Pick<CostSheetProps, 'tuition' | 'o
           onClick={() => {
             if (!match) return;
             // Published tuition already includes required fees, so a separate fee would count twice.
-            onChange({ ...tuitionFromSchool(match, residency, tuition), feesPerTerm: 0 });
+            onChange({
+              ...tuitionFromSchool(match, residency, tuition),
+              feesPerTerm: 0,
+              confirmed: confirm(tuition, ['flatRatePerTerm', 'belowBandPerCredit', 'feesPerTerm']),
+            });
           }}
         >
           Use these rates
         </Button>
       </div>
-      {index ? (
-        <p className="mt-2 text-[12px] text-ink-2">
-          {index.note} Published tuition includes required fees, so fees per term is set to $0.
-        </p>
-      ) : null}
-    </div>
+      <p className="mt-2 text-[12px] text-ink-2">
+        {index.note} Published tuition includes required fees, so fees per term is set to $0.
+      </p>
+    </SheetSection>
   );
 }
 
+function confirm(tuition: TuitionProfile, fields: readonly PriceField[]): string[] {
+  return [...new Set([...(tuition.confirmed ?? []), ...fields])];
+}
+
 export function CostSheet({ open, tuition, onChange, onClose }: CostSheetProps) {
+  const samples = samplePrices(tuition);
   const fields = (specs: FieldSpec[]) =>
     specs.map((spec) => (
       <NumberField
         key={spec.key}
         label={spec.label}
-        hint={spec.hint}
+        hint={[spec.hint, samples.includes(spec.key) ? 'Sample price' : '']
+          .filter(Boolean)
+          .join('. ')}
         prefix="$"
         value={tuition[spec.key]}
-        onCommit={(value) => onChange({ ...tuition, label: 'Your rates', [spec.key]: value })}
+        onCommit={(value) =>
+          onChange({
+            ...tuition,
+            label: 'Your rates',
+            [spec.key]: value,
+            confirmed: confirm(tuition, [spec.key]),
+          })
+        }
       />
     ));
 
   return (
     <Sheet title="Costs" open={open} onClose={onClose}>
-      <SheetSection title="Start from a school">
-        <SchoolLookup tuition={tuition} onChange={onChange} />
-      </SheetSection>
+      <SchoolLookup tuition={tuition} onChange={onChange} />
       <SheetSection title="Tuition">
-        {fields(TUITION_FIELDS)}
+        <p className="mb-2 text-ink-2">
+          Many schools charge one flat rate for a full-time load. Look for tuition and fees on your
+          bursar or student accounts page.
+        </p>
         <NumberField
-          label="Band starts at"
+          label="Flat rate starts at"
           suffix="cr"
           min={1}
           max={tuition.bandMaxCredits}
@@ -141,7 +158,7 @@ export function CostSheet({ open, tuition, onChange, onClose }: CostSheetProps) 
           }
         />
         <NumberField
-          label="Band ends at"
+          label="Flat rate ends at"
           suffix="cr"
           min={tuition.bandMinCredits}
           max={30}
@@ -150,8 +167,32 @@ export function CostSheet({ open, tuition, onChange, onClose }: CostSheetProps) 
             onChange({ ...tuition, label: 'Your rates', bandMaxCredits })
           }
         />
+        {fields([
+          { key: 'flatRatePerTerm', label: 'Flat rate per term', hint: 'Fall or Spring' },
+          {
+            key: 'belowBandPerCredit',
+            label: `Per credit, under ${tuition.bandMinCredits} credits`,
+          },
+          {
+            key: 'overloadPerCredit',
+            label: `Per extra credit, over ${tuition.bandMaxCredits}`,
+          },
+          ...OTHER_TUITION_FIELDS,
+        ])}
       </SheetSection>
       <SheetSection title="Fees, living, books">{fields(LIVING_FIELDS)}</SheetSection>
+      {samples.length > 0 ? (
+        <SheetSection title="Sample prices">
+          <p className="mb-2">
+            <span className="figure">{samples.length}</span> of{' '}
+            <span className="figure">{PRICE_FIELDS.length}</span> prices above are still made-up
+            samples.
+          </p>
+          <Button onClick={() => onChange({ ...tuition, confirmed: [...PRICE_FIELDS] })}>
+            They match my school
+          </Button>
+        </SheetSection>
+      ) : null}
       <SheetSection title="Price increases">
         <NumberField
           label="Increase each academic year"

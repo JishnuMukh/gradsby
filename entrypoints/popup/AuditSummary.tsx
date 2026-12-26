@@ -1,4 +1,4 @@
-import { creditsLeft, type DegreeAudit, remainingCourses } from '../../src/core/schema';
+import { auditName, creditsLeft, type DegreeAudit, remainingCourses } from '../../src/core/schema';
 
 const readDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
 
@@ -8,11 +8,11 @@ export function AuditSummary({ audit }: { audit: DegreeAudit }) {
     ['Credits earned', audit.creditsEarned],
     ['Credits in progress', audit.creditsInProgress],
     ['Credits left', creditsLeft(audit)],
-    ['Courses listed for them', remaining.length],
+    ['Courses left', remaining.length],
   ] as const;
   return (
     <section aria-label="Saved audit">
-      <h2 className="font-medium">{audit.program || 'Saved courses'}</h2>
+      <h2 className="font-medium">{auditName(audit)}</h2>
       {audit.schoolName ? <p className="text-ink-2">{audit.schoolName}</p> : null}
       <dl className="mt-3 border-rule border-t">
         {rows.map(([label, value]) => (

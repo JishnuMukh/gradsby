@@ -116,9 +116,13 @@ export class DashboardReader {
     if (!text) return;
     const reading = readStillNeeded(text.slice(0, 2000));
     if (reading.kind === 'reference') return;
+    if (reading.kind === 'minimum') {
+      this.book.addMinimum(this.label || this.book.block.title, reading.text);
+      return;
+    }
     if (reading.kind === 'unreadable') {
       this.book.warnings.add(
-        `A requirement under "${this.book.block.title}" could not be read. Add it in the planner if it matters.`,
+        `A requirement under "${this.book.block.title}" could not be read. If it needs a course, choose Add course in the planner.`,
       );
       return;
     }

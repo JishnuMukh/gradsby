@@ -1,6 +1,6 @@
 import { type Course, type PrereqEdge, type Season, SeasonSchema } from '../schema';
 import { finishAudit, sumCredits } from './build-audit';
-import { normalizeCode, parseCourseSpec } from './codes';
+import { normalizeCode, parseCourseSpec, typedCode } from './codes';
 import { resolveEdges } from './prereqs';
 import { parseSeasons } from './terms';
 import { clean } from './text';
@@ -24,17 +24,38 @@ interface Line {
 function splitFields(text: string): string[] {
   const fields = text.split(/\s*[|\t]\s*/).map(clean);
   const [first = '', ...rest] = fields;
-  if (normalizeCode(first)) return fields;
+  if (typedCode(first)) return fields;
+  const comma = first.indexOf(',');
+  const beforeComma = comma > 0 ? typedCode(first.slice(0, comma)) : null;
+  if (beforeComma) return [beforeComma, ...splitAtCommas(first.slice(comma + 1)), ...rest];
   const lead =
     /^([A-Za-z&]{1,8}(?:\s[A-Za-z&]{1,3})?[\s-]?\d[0-9A-Za-z]{1,6})(?:\s*[,:–-]\s*|\s+)(.+)$/.exec(
       first,
     );
-  return lead?.[1] && lead[2] ? [lead[1], lead[2], ...rest] : fields;
+  if (!lead?.[1] || !lead[2]) return fields;
+  return [lead[1], ...(rest.length > 0 ? [lead[2]] : splitAtCommas(lead[2])), ...rest];
+}
+
+/** Reads `Reading, Writing, 3, needs CS 101, CS 102`, where a comma can also belong to a field. */
+function splitAtCommas(text: string): string[] {
+  const fields: string[] = [];
+  let inList = false;
+  for (const part of text.split(',').map(clean)) {
+    const startsList = NEEDS.test(part) || WITH.test(part);
+    const standsAlone = startsList || CREDITS.test(part) || SEASONS_ONLY.test(part);
+    const continues: boolean = inList ? typedCode(part) !== null : !standsAlone;
+    if (fields.length > 0 && continues && !standsAlone) {
+      const joinTo = inList ? fields.length - 1 : 0;
+      fields[joinTo] = `${fields[joinTo]}, ${part}`;
+    } else fields.push(part);
+    inList = startsList || (inList && continues);
+  }
+  return fields;
 }
 
 function readLine(text: string, number: number): Line | string {
   const [first = '', ...rest] = splitFields(text);
-  const code = normalizeCode(first);
+  const code = typedCode(first);
   if (!code)
     return `Line ${number}: no course code such as CS 201 at the start, so it was skipped.`;
 
@@ -45,15 +66,22 @@ function readLine(text: string, number: number): Line | string {
   let offered: Season[] = [];
 
   const addEdges = (list: string, kind: PrereqEdge['kind']): void => {
-    const spec = parseCourseSpec(list.toUpperCase());
-    if (spec.joiner === 'or' && spec.options.length > 1) {
+    // Taken out first, because `15-122` would otherwise read as number 15 of the subject before it.
+    const unusual = list
+      .split(/\s*[,;]\s*|\s+(?:and|or)\s+/i)
+      .map((part) => (normalizeCode(part) ? null : typedCode(part)))
+      .filter((part) => part !== null);
+    const rest = unusual.reduce((text, part) => text.replace(part, ''), list.toUpperCase());
+    const spec = parseCourseSpec(rest);
+    const specific = spec.options.filter((option) => option.specific).map(({ code }) => code);
+    const needed = [...unusual, ...specific];
+    if (spec.joiner === 'or' && unusual.length + spec.options.length > 1) {
       warnings.push(`Line ${number}: "or" between prerequisites is read as needing all of them.`);
     }
-    const specific = spec.options.filter((option) => option.specific);
-    if (specific.length === 0)
+    if (needed.length === 0)
       warnings.push(`Line ${number}: no course codes in the prerequisite list.`);
-    for (const option of specific) {
-      edges.push({ from: option.code, to: code, kind, source: 'user' });
+    for (const from of needed) {
+      edges.push({ from, to: code, kind, source: 'user' });
     }
   };
 
@@ -63,7 +91,7 @@ function readLine(text: string, number: number): Line | string {
     if (NEEDS.test(field)) addEdges(field.replace(NEEDS, ''), 'prereq');
     else if (WITH.test(field)) addEdges(field.replace(WITH, ''), 'coreq');
     else if (creditMatch && credits === null) credits = Number(creditMatch[1]);
-    else if (SEASONS_ONLY.test(field)) offered = parseSeasons(field);
+    else if (SEASONS_ONLY.test(field)) offered = [...new Set([...offered, ...parseSeasons(field)])];
     else if (title === '') title = field.slice(0, 200);
     else
       warnings.push(`Line ${number}: "${field.slice(0, 40)}" was not understood and was ignored.`);
@@ -95,7 +123,7 @@ function readLine(text: string, number: number): Line | string {
  * Reads one course per line: `CS 201 | Data Structures | 4 | needs CS 101, MATH 120 | Fall`.
  * Only the code is required. Fields after it may come in any order.
  */
-export function parsePastedCourses(text: string, now: Date): ParseResult {
+export function parsePastedCourses(text: string, now: Date, creditsEarned = 0): ParseResult {
   const warnings: string[] = [];
   const courses = new Map<string, Course>();
   const edges: PrereqEdge[] = [];
@@ -145,12 +173,13 @@ export function parsePastedCourses(text: string, now: Date): ParseResult {
       source: 'manual',
       schoolName: '',
       program: '',
-      creditsRequired: Math.min(400, total),
-      creditsEarned: 0,
+      creditsRequired: creditsEarned + total,
+      creditsEarned,
       creditsInProgress: 0,
       blocks: [{ id: BLOCK_ID, title: 'Pasted courses', creditsRequired: total }],
       courses: list,
       edges: resolved.edges,
+      totalIsSum: true,
     },
     now,
     warnings,

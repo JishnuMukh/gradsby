@@ -26,7 +26,7 @@ function LoadProfile({ cost, fullTimeCredits }: { cost: ScenarioCost; fullTimeCr
       aria-hidden="true"
       width={loads.length * 9}
       height={height}
-      className="shrink-0 overflow-visible"
+      className="hidden shrink-0 overflow-visible wide:block"
     >
       {loads.map((load, index) => (
         <rect
@@ -56,7 +56,16 @@ function deltaText(view: ScenarioView): string {
   if (!view.cost.complete) return `${plural(view.scenario.unplaced.length, 'course')} not placed`;
   if (view.scenario.id === 'standard') return 'Baseline';
   if (!view.comparison) return 'Standard is incomplete';
+  if (Math.round(view.comparison.netDelta) === 0) return 'Same cost as standard';
   return `${signedMoney(view.comparison.netDelta)} vs. standard`;
+}
+
+/** The solver may find no faster plan. Saying so stops "Early" from reading as a promise. */
+function finishText(view: ScenarioView, standard: ScenarioView | undefined): string {
+  const finish = finishLabel(view.cost.lastTerm);
+  const early = view.scenario.id === 'early-overload' || view.scenario.id === 'early-summer';
+  const same = standard && finish === finishLabel(standard.cost.lastTerm);
+  return early && same && view.cost.complete ? `${finish}, no earlier` : finish;
 }
 
 function deltaTone(view: ScenarioView): string {
@@ -69,6 +78,7 @@ function deltaTone(view: ScenarioView): string {
 export function ScenarioStrip(props: ScenarioStripProps) {
   const { scenarios, activeId, fullTimeCredits, onActivate } = props;
   const name = useId();
+  const standard = scenarios.find((view) => view.scenario.id === 'standard');
   return (
     <fieldset className="border-rule-strong border-b bg-sheet">
       <legend className="sr-only">Plan to show</legend>
@@ -79,7 +89,8 @@ export function ScenarioStrip(props: ScenarioStripProps) {
           return (
             <label
               key={view.scenario.id}
-              className={`relative cursor-pointer border-rule border-r px-4 pt-2.5 pb-3 last:border-r-0 has-focus-visible:outline-2 has-focus-visible:outline-ink has-focus-visible:-outline-offset-3 ${active ? 'bg-paper' : 'hover:bg-well'}`}
+              title="Each bar is one term's credits. The line marks full-time."
+              className={`relative cursor-pointer border-rule border-r px-3 pt-2.5 pb-3 last:border-r-0 wide:px-4 has-focus-visible:outline-2 has-focus-visible:outline-ink has-focus-visible:-outline-offset-3 ${active ? 'bg-paper' : 'hover:bg-well'}`}
             >
               <input
                 type="radio"
@@ -93,11 +104,11 @@ export function ScenarioStrip(props: ScenarioStripProps) {
               />
               <span className="flex items-start justify-between gap-3">
                 <span className="min-w-0">
-                  <span className="block truncate font-bold font-display text-[14px]">
+                  <span className="block font-bold font-display text-[14px] leading-tight">
                     {SCENARIO_NAMES[view.scenario.id]}
                   </span>
                   <span className="figure block text-[12px] text-ink-2">
-                    {finishLabel(view.cost.lastTerm)}
+                    {finishText(view, standard)}
                     {problems > 0 ? (
                       <span className="text-stop">, {plural(problems, 'problem')}</span>
                     ) : null}
@@ -117,8 +128,10 @@ export function ScenarioStrip(props: ScenarioStripProps) {
           );
         })}
         {scenarios.some((view) => view.scenario.id === 'custom') ? null : (
-          <div className="px-4 pt-2.5 pb-3 text-ink-2">
-            <span className="block font-bold font-display text-[14px]">Custom</span>
+          <div className="px-3 pt-2.5 pb-3 text-ink-2 wide:px-4">
+            <span className="mb-0.5 block font-bold font-display text-[14px] leading-tight">
+              Custom
+            </span>
             <span className="block max-w-[26ch] text-[12px]">
               Drag a course or change the finish date to start one.
             </span>

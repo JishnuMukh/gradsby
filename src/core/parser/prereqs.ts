@@ -12,10 +12,14 @@ export interface PrereqClause {
 
 const CLAUSE = /\b(pre|co)-?req(?:uisite)?s?\s*:\s*(.+?)(?=\s*(?:\b(?:pre|co)-?req|[.;|]|$))/gi;
 
+/** "C or better in CS 201" names one course. The "or" belongs to the grade. */
+const GRADE_RULE =
+  /\b(?:(?:a\s+)?(?:minimum\s+)?grade\s+of\s+)?[A-D][+-]?\s+or\s+(?:better|higher|above)(?:\s+(?:in|for)\b)?|\bminimum\s+grade\s+of\s+[A-D][+-]?(?:\s+(?:in|for)\b)?|\bwith\s+(?=[,;)]|$)/gi;
+
 /** Only explicit `Prerequisite:` or `Corequisite:` statements count. */
 export function readPrereqClauses(text: string): PrereqClause[] {
   return [...text.matchAll(CLAUSE)].map((match) => {
-    const spec = parseCourseSpec(match[2] ?? '');
+    const spec = parseCourseSpec((match[2] ?? '').replace(GRADE_RULE, ' ').trim());
     return {
       kind: match[1]?.toLowerCase() === 'co' ? 'coreq' : 'prereq',
       codes: spec.options.filter((option) => option.specific).map((option) => option.code),

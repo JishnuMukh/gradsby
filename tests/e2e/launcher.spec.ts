@@ -41,6 +41,81 @@ test('reads an audit page and opens it in the planner without personal details',
   expect(problems).toEqual([]);
 });
 
+test('pasting asks before replacing a saved audit, and keeps the prices', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/planner.html`);
+  await page.getByRole('button', { name: 'Paste courses' }).click();
+  await page.getByRole('textbox').fill('CS 101');
+  await page.getByRole('button', { name: 'Plan these courses' }).click();
+  await page.getByRole('button', { name: 'Edit costs' }).click();
+  await page.getByLabel(/Housing and food per term/).fill('4321');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Data and settings' }).click();
+  await page.getByRole('textbox').fill('CS 102');
+  await page.getByRole('button', { name: 'Plan these courses' }).click();
+  await expect(page.getByText('This replaces the courses and plan you have saved')).toBeVisible();
+  await page.getByRole('button', { name: 'Replace it' }).click();
+  await expect(page.locator('.react-flow__node-course[data-id="CS 102"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit costs' }).click();
+  await expect(page.getByLabel(/Housing and food per term/)).toHaveValue('4321');
+});
+
+test('two open planners stay the same, and deleting in one empties both', async ({
+  context,
+  extensionId,
+}) => {
+  const url = `chrome-extension://${extensionId}/planner.html`;
+  const first = await context.newPage();
+  await first.goto(url);
+  await first.getByRole('button', { name: 'Paste courses' }).click();
+  await first.getByRole('textbox').fill('CS 101\nCS 102');
+  await first.getByRole('button', { name: 'Plan these courses' }).click();
+  const second = await context.newPage();
+  await second.goto(url);
+  await second.locator('.react-flow__node-course[data-id="CS 101"]').click();
+  await second.getByRole('button', { name: 'Not needed' }).click();
+  await expect(first.locator('.react-flow__node-course[data-id="CS 101"]')).toHaveCount(0);
+
+  await second.getByRole('button', { name: 'Data and settings' }).click();
+  await second.getByRole('button', { name: 'Clear local data' }).click();
+  await second.getByRole('button', { name: 'Delete local data' }).click();
+  await expect(first.getByRole('button', { name: 'Open sample audit' })).toBeVisible();
+  expect(await first.evaluate(() => chrome.storage.local.get())).toEqual({});
+});
+
+test('asks about a grade it cannot read, and remembers the answer after another read', async ({
+  context,
+  extensionId,
+}) => {
+  const row = (code: string, grade: string) =>
+    `<tr><td>${code}</td><td>Course</td><td>${grade}</td><td>3</td><td>Fall 2024</td></tr>`;
+  const campus = await openCampusPage(
+    context,
+    `<main><p>Degree Works</p><h2>Bachelor of Science</h2><p>Credits required: 120</p>
+     <p>Credits applied: 93</p><table>${row('CS 101', 'A')}${row('STAT 200', '4.0')}</table>
+     <p>Still needed:</p><p>1 Class in CS 301</p></main>`,
+  );
+  const opened = context.waitForEvent('page');
+  await campus.getByRole('button', { name: 'Open in LedgerPath' }).click();
+  const planner = await opened;
+  await expect(planner).toHaveURL(`chrome-extension://${extensionId}/planner.html`);
+  await expect(planner.getByText('for STAT 200 in Fall 2024. Did you pass it?')).toBeVisible();
+  await planner.getByRole('button', { name: 'Passed, STAT 200', exact: true }).click();
+  await expect(planner.getByText('STAT 200: counted as taken.')).toBeVisible();
+  await expect(planner.getByRole('banner')).toContainText('93 earned');
+  await expect(planner.getByRole('region', { name: 'Last change' })).toBeFocused();
+
+  await campus.bringToFront();
+  await campus.getByRole('button', { name: 'Open in LedgerPath' }).click();
+  await expect(planner.getByRole('radio', { name: /Standard/ })).toBeChecked();
+  await expect(planner.getByText('Did you pass it?')).toHaveCount(0);
+  await expect(planner.getByRole('banner')).toContainText('93 earned');
+});
+
 test('stays off campus pages that are not audits', async ({ context }) => {
   const page = await openCampusPage(context, '<main><h1>Library hours</h1></main>');
   await page.waitForTimeout(1000);

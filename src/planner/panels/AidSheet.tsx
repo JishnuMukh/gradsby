@@ -1,28 +1,20 @@
 import { useId } from 'react';
-import { type DependencyStatus, LOAN_LIMIT_PRESETS, type YearLevel } from '../../core/finance';
 import type { AidProfile, Scholarship } from '../../core/schema';
 import { Button, CheckField, NumberField } from '../ui/controls';
 import { Sheet, SheetSection } from '../ui/Sheet';
 
-const YEARS: [YearLevel, string][] = [
-  ['year1', 'First year'],
-  ['year2', 'Second year'],
-  ['year3plus', 'Third year or later'],
+type LoanBasis = 'dependent' | 'independent' | 'fixed';
+
+const LOAN_BASES: { value: LoanBasis; label: string }[] = [
+  { value: 'dependent', label: 'Dependent student' },
+  { value: 'independent', label: 'Independent student' },
+  { value: 'fixed', label: 'Amounts I enter' },
 ];
-const DEPENDENCY: [DependencyStatus, string][] = [
-  ['dependent', 'dependent'],
-  ['independent', 'independent'],
-];
-const PRESETS = YEARS.flatMap(([year, yearLabel]) =>
-  DEPENDENCY.map(([status, statusLabel]) => ({
-    label: `${yearLabel}, ${statusLabel}`,
-    ...LOAN_LIMIT_PRESETS[year][status],
-  })),
-);
 
 interface AidSheetProps {
   open: boolean;
   aid: AidProfile;
+  creditsEarned: number;
   onChange: (aid: AidProfile) => void;
   onClose: () => void;
 }
@@ -74,13 +66,37 @@ function ScholarshipEditor({ scholarship, onChange, onRemove }: ScholarshipEdito
   );
 }
 
-export function AidSheet({ open, aid, onChange, onClose }: AidSheetProps) {
-  const presetId = useId();
-  const presetIndex = PRESETS.findIndex(
-    (preset) =>
-      preset.subsidizedAnnual === aid.loans.subsidizedAnnual &&
-      preset.unsubsidizedAnnual === aid.loans.unsubsidizedAnnual,
+function LoanAmounts({ aid, onChange }: Pick<AidSheetProps, 'aid' | 'onChange'>) {
+  return (
+    <>
+      <NumberField
+        label="Subsidized limit per year"
+        prefix="$"
+        value={aid.loans.subsidizedAnnual}
+        onCommit={(subsidizedAnnual) =>
+          onChange({ ...aid, loans: { ...aid.loans, subsidizedAnnual } })
+        }
+      />
+      <NumberField
+        label="Unsubsidized limit per year"
+        prefix="$"
+        value={aid.loans.unsubsidizedAnnual}
+        onCommit={(unsubsidizedAnnual) =>
+          onChange({ ...aid, loans: { ...aid.loans, unsubsidizedAnnual } })
+        }
+      />
+    </>
   );
+}
+
+export function AidSheet({ open, aid, creditsEarned, onChange, onClose }: AidSheetProps) {
+  const basisId = useId();
+  const basis: LoanBasis = aid.loans.byProgress ?? 'fixed';
+
+  function setBasis(next: LoanBasis) {
+    const { byProgress: _, ...loans } = aid.loans;
+    onChange({ ...aid, loans: next === 'fixed' ? loans : { ...loans, byProgress: next } });
+  }
 
   function setScholarship(index: number, next: Scholarship | null) {
     const scholarships = aid.scholarships.flatMap((entry, position) => {
@@ -129,48 +145,31 @@ export function AidSheet({ open, aid, onChange, onClose }: AidSheetProps) {
         />
         {aid.loans.enabled ? (
           <>
-            <label htmlFor={presetId}>Your year and dependency status</label>
+            <label htmlFor={basisId}>Yearly limits for</label>
             <select
-              id={presetId}
+              id={basisId}
               className="mt-1 h-8 w-full rounded-md border border-rule-strong bg-sheet px-1.5"
-              value={presetIndex}
+              value={basis}
               onChange={(event) => {
-                const preset = PRESETS[Number(event.target.value)];
-                if (!preset) return;
-                onChange({
-                  ...aid,
-                  loans: {
-                    ...aid.loans,
-                    subsidizedAnnual: preset.subsidizedAnnual,
-                    unsubsidizedAnnual: preset.unsubsidizedAnnual,
-                  },
-                });
+                const next = LOAN_BASES.find((option) => option.value === event.target.value);
+                if (next) setBasis(next.value);
               }}
             >
-              {presetIndex === -1 ? <option value={-1}>Custom amounts</option> : null}
-              {PRESETS.map((preset, index) => (
-                <option key={preset.label} value={index}>
-                  {preset.label}
+              {LOAN_BASES.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
                 </option>
               ))}
             </select>
-            <NumberField
-              label="Subsidized limit per year"
-              prefix="$"
-              value={aid.loans.subsidizedAnnual}
-              onCommit={(subsidizedAnnual) =>
-                onChange({ ...aid, loans: { ...aid.loans, subsidizedAnnual } })
-              }
-            />
-            <NumberField
-              label="Unsubsidized limit per year"
-              prefix="$"
-              value={aid.loans.unsubsidizedAnnual}
-              onCommit={(unsubsidizedAnnual) =>
-                onChange({ ...aid, loans: { ...aid.loans, unsubsidizedAnnual } })
-              }
-            />
-            <p className="text-[12px] text-ink-2">
+            {basis === 'fixed' ? (
+              <LoanAmounts aid={aid} onChange={onChange} />
+            ) : (
+              <p className="mt-2 text-[12px] text-ink-2">
+                Your FAFSA shows which you are. Limits rise at 30 and 60 credits earned, and you
+                have {creditsEarned} now. Your school may use other cut-offs.
+              </p>
+            )}
+            <p className="mt-2 text-[12px] text-ink-2">
               Loans are debt, so they never lower the cost shown.
             </p>
           </>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { costsToCsv, planToIcs, serializeWorkspace } from '../../core/export';
+import type { DegreeAudit } from '../../core/schema';
 import type { PlannerView } from '../derive';
 import { SCENARIO_NAMES } from '../format';
 import { type PlannerState, toWorkspace } from '../state';
@@ -14,7 +15,9 @@ interface DataSheetProps {
   view: PlannerView;
   theme: ThemeChoice;
   onTheme: (theme: ThemeChoice) => void;
-  onLoad: (state: PlannerState, warnings: string[]) => void;
+  savedAuditName: string | null;
+  onOpenFile: (state: PlannerState) => void;
+  onOpenCourses: (audit: DegreeAudit) => void;
   onWipe: () => Promise<void>;
   onClose: () => void;
 }
@@ -35,7 +38,8 @@ function download(name: string, type: string, text: string) {
 }
 
 export function DataSheet(props: DataSheetProps) {
-  const { open, state, view, theme, onTheme, onLoad, onWipe, onClose } = props;
+  const { open, state, view, theme, onTheme, onWipe, onClose } = props;
+  const { savedAuditName, onOpenFile, onOpenCourses } = props;
   const [confirming, setConfirming] = useState(false);
 
   function exportCsv() {
@@ -48,7 +52,7 @@ export function DataSheet(props: DataSheetProps) {
 
   return (
     <Sheet title="Data and settings" open={open} onClose={onClose}>
-      <SheetSection title="Export">
+      <SheetSection title="Save a copy">
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={() =>
@@ -59,9 +63,9 @@ export function DataSheet(props: DataSheetProps) {
               )
             }
           >
-            Export JSON
+            Save plan
           </Button>
-          <Button onClick={exportCsv}>Export cost CSV</Button>
+          <Button onClick={exportCsv}>Save costs as CSV</Button>
           <Button
             onClick={() =>
               download(
@@ -71,19 +75,18 @@ export function DataSheet(props: DataSheetProps) {
               )
             }
           >
-            Export .ics
+            Save calendar
           </Button>
         </div>
         <p className="mt-2 text-[12px] text-ink-2">
           Calendar dates are approximate. Use your registrar’s calendar for deadlines.
         </p>
       </SheetSection>
-      <SheetSection title="Import">
-        <p className="mb-2">This replaces the audit and plan you have open.</p>
-        <ImportFile onLoad={onLoad} />
+      <SheetSection title="Open a saved plan">
+        <ImportFile replaces={savedAuditName} onOpen={onOpenFile} />
       </SheetSection>
       <SheetSection title="Paste courses">
-        <PasteCourses onLoad={onLoad} />
+        <PasteCourses replaces={savedAuditName} onOpen={onOpenCourses} />
       </SheetSection>
       <SheetSection title="Appearance">
         <Segmented label="Theme" value={theme} options={THEMES} onChange={onTheme} />
@@ -109,7 +112,10 @@ export function DataSheet(props: DataSheetProps) {
           </Button>
         )}
         <p className="mt-4 text-[12px] text-ink-2">
-          Not affiliated with Ellucian or any university.
+          Not affiliated with Ellucian or any university.{' '}
+          <a className="underline" href="/licenses.txt" target="_blank" rel="noreferrer">
+            Open source licenses
+          </a>
         </p>
       </SheetSection>
     </Sheet>

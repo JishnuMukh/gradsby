@@ -19,8 +19,28 @@ export const TuitionProfileSchema = z.object({
   booksPerTerm: money,
   /** Whole percent applied once per academic year after the one the plan starts in. */
   annualInflationPct: z.number().min(0).max(25),
+  /** Prices the student entered or accepted. Every other one is still a sample figure. */
+  confirmed: z.array(z.string()).optional(),
 });
 export type TuitionProfile = z.infer<typeof TuitionProfileSchema>;
+
+export const PRICE_FIELDS = [
+  'flatRatePerTerm',
+  'belowBandPerCredit',
+  'overloadPerCredit',
+  'summerPerCredit',
+  'communityCollegePerCredit',
+  'feesPerTerm',
+  'summerFees',
+  'housingPerTerm',
+  'summerHousing',
+  'booksPerTerm',
+] as const satisfies readonly (keyof TuitionProfile)[];
+export type PriceField = (typeof PRICE_FIELDS)[number];
+
+export function samplePrices(tuition: TuitionProfile): PriceField[] {
+  return PRICE_FIELDS.filter((field) => !tuition.confirmed?.includes(field));
+}
 
 export const ScholarshipSchema = z.object({
   id: z.string().min(1),
@@ -48,6 +68,11 @@ export const AidProfileSchema = z.object({
     /** Full annual limits before any less-than-full-time reduction. */
     subsidizedAnnual: money,
     unsubsidizedAnnual: money,
+    /**
+     * When set, each academic year uses the federal limit for the credits earned by then, and the two
+     * amounts above are ignored.
+     */
+    byProgress: z.enum(['dependent', 'independent']).optional(),
   }),
   scholarships: z.array(ScholarshipSchema).max(20),
   opportunity: z.object({
@@ -56,5 +81,7 @@ export const AidProfileSchema = z.object({
     /** Share of salary lost to tax, as a whole percent. Zero compares gross pay. */
     taxPct: z.number().min(0).max(70),
   }),
+  /** True once the student has looked at these settings, so assumptions stop being flagged. */
+  reviewed: z.boolean().optional(),
 });
 export type AidProfile = z.infer<typeof AidProfileSchema>;

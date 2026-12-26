@@ -38,6 +38,15 @@ your private capture, and invent the student, courses, grades and school. Save i
 `tests/fixtures/`, as with `sample-degreeworks.html`, and say in a comment at the top that it is
 invented.
 
+## Rules every adapter follows
+
+- Count a course as passed only for a grade known to earn credit. A course with any other grade, or one
+  still marked in progress more than a term after its own, goes in `unclear`. The planner asks the student.
+- Record the audit's own figures in `creditsRead`. "Credits applied" may or may not include work in
+  progress, so earned credit is worked out again once the student has answered every unclear course.
+- Do not turn a residency or course-level minimum into courses. Other required courses usually meet it.
+- Never take the program name from a heading that does not name a degree or major. It could be a name.
+
 ## Write the adapter
 
 ```ts

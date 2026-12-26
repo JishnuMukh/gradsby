@@ -10,7 +10,7 @@ export interface CourseRow {
   title: string;
   /** Null when the cell was missing or unreadable. */
   credits: number | null;
-  status: Exclude<CourseStatus, 'remaining'> | 'not-earned';
+  status: Exclude<CourseStatus, 'remaining'> | 'not-earned' | 'unclear';
   term: Term | null;
 }
 
@@ -30,9 +30,11 @@ const HEADERS: Record<string, Column> = {
 };
 const INLINE_LABEL = /^(course|title|grade|credits?|hours|units|term|semester|repeated)\b\s*:?\s*/i;
 const CREDITS = /^(\()?\s*(\d{1,2}(?:\.\d+)?)\s*\)?$/;
-const IN_PROGRESS = /^(?:IP|IPR|PR|\*?REGD?|CUR|--?|—)$/i;
+const IN_PROGRESS = /^(?:IP|IPR|PR|RG|\*?REGD?|PRE-?REG|ENR|CURR?|--?|—)$/i;
+/** Only grades known to earn credit count. Anything else is reported, never assumed. */
+const PASSED = /^(?:[A-D][+-]?|P|S|CR|PS|HP|H)[*#]?$/i;
 const TRANSFER = /^(?:T|TR|TRF|TCR|TP|T[A-D][+-]?|TR[A-D]|AP|CLEP)$/i;
-const NOT_EARNED = /^(?:F|WF|WU|W|NC|NP|U|I|INC|AU)$/i;
+const NOT_EARNED = /^(?:F|FN|WF|WU|WP|WX|W|NC|NCR|NP|U|UN|I|INC|AU)$/i;
 const TITLE_MAX = 160;
 
 /** Returns the column order when a row is a course table header, otherwise null. */
@@ -90,7 +92,8 @@ function toRow(fields: Map<Column, string>): RowReading {
   if (!code) return credits || term ? { kind: 'malformed' } : { kind: 'none' };
   const grade = field('grade');
   // Degree Works puts parentheses around credits that have not been earned yet.
-  const inProgress = IN_PROGRESS.test(grade) || credits?.[1] === '(';
+  const failed = NOT_EARNED.test(grade);
+  const inProgress = !failed && (IN_PROGRESS.test(grade) || credits?.[1] === '(');
   return {
     kind: 'course',
     row: {
@@ -101,9 +104,11 @@ function toRow(fields: Map<Column, string>): RowReading {
         ? 'in-progress'
         : TRANSFER.test(grade)
           ? 'transfer'
-          : NOT_EARNED.test(grade)
+          : failed
             ? 'not-earned'
-            : 'completed',
+            : PASSED.test(grade)
+              ? 'completed'
+              : 'unclear',
       term,
     },
   };

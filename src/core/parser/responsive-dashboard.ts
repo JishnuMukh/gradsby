@@ -1,3 +1,4 @@
+import { type Course, earnedCredits, requirementOf } from '../schema';
 import { finishAudit, sumCredits } from './build-audit';
 import { normalizeCode } from './codes';
 import { CourseBook } from './course-book';
@@ -34,7 +35,8 @@ function programName(titles: readonly string[]): string {
   );
   const major = titles.find((title) => /^major\b/i.test(title));
   const parts = [...new Set([degree, major].filter((part) => part !== undefined))];
-  return (parts.length > 0 ? parts.join(', ') : (titles[0] ?? '')).slice(0, 200);
+  // Any other first heading could be the student's name, so it is never used.
+  return parts.join(', ').slice(0, 200);
 }
 
 function linkTitles(doc: Document, book: CourseBook): void {
@@ -47,14 +49,17 @@ function linkTitles(doc: Document, book: CourseBook): void {
   }
 }
 
+const QUARTERS =
+  /\bwinter\s+(?:quarter\s+|term\s+)?\d{4}\b|\b\d{4}\s+winter\b|\bquarter\s+(?:hours|credits|units)\b/i;
+
 function parse(doc: Document, now: Date): ParseResult {
   const redact = createRedactor(doc);
-  const book = new CourseBook(redact);
+  const book = new CourseBook(redact, now);
   linkTitles(doc, book);
   new DashboardReader(book).read(walkAudit(doc.body));
 
   const courses = [...book.courses.values()];
-  if (courses.length === 0) {
+  if (courses.length === 0 && !book.hasUnclear) {
     return {
       ok: false,
       errors: [
@@ -80,20 +85,31 @@ function parse(doc: Document, now: Date): ParseResult {
     (best, block) => ((block.creditsRequired ?? 0) > (best?.creditsRequired ?? 0) ? block : best),
     undefined,
   );
-  const earned = earnedCredits(totals?.creditsApplied, taken, inProgress);
+  const applied = totals?.creditsApplied;
+  const earned = earnedCredits({ applied, inProgress }, taken);
+  if (QUARTERS.test(textOf(doc.body))) {
+    book.warnings.add(
+      'This audit lists winter or quarter terms. LedgerPath plans semesters, so its dates and costs will be wrong for a school on quarters.',
+    );
+  }
   const edges = book.finishEdges();
   const required = totals?.creditsRequired;
+  const unlisted =
+    required === undefined
+      ? 0
+      : Math.round((required - earned - inProgress - remaining) * 100) / 100;
   if (required === undefined) {
     book.warnings.add(
       'The audit shows no total credits required, so the total was added up from its courses.',
     );
-  } else if (required - earned - inProgress - remaining >= 1) {
-    const gap = Math.round((required - earned - inProgress - remaining) * 100) / 100;
-    book.warnings.add(
-      `${gap} credits toward the ${required} required are not tied to a listed requirement. They are probably free electives.`,
+  } else if (unlisted >= 1) {
+    book.addForPopup(
+      `${unlisted} credits toward the ${required} required are not tied to a listed requirement. They are probably free electives.`,
     );
   }
 
+  const unclear = book.finishUnclear();
+  const warnings = book.finishWarnings();
   return finishAudit(
     {
       source: 'degree-works',
@@ -102,23 +118,32 @@ function parse(doc: Document, now: Date): ParseResult {
       creditsRequired: required ?? earned + inProgress + remaining,
       creditsEarned: earned,
       creditsInProgress: inProgress,
+      creditsRead: {
+        listed: taken,
+        inProgress,
+        unlisted,
+        choices: openChoices(courses),
+        ...(applied === undefined ? {} : { applied }),
+      },
       blocks,
       courses,
       edges,
+      ...(unclear.length > 0 ? { unclear } : {}),
+      ...(required === undefined ? { totalIsSum: true } : {}),
     },
     now,
-    book.finishWarnings(),
+    warnings,
+    warnings.filter((warning) => !book.raisedByPlanner.has(warning)),
   );
 }
 
-/**
- * "Credits applied" includes in-progress work on most audits and leaves it out on some. The
- * reading closest to the credits actually listed is used.
- */
-function earnedCredits(applied: number | undefined, taken: number, inProgress: number): number {
-  if (applied === undefined) return taken;
-  const without = Math.max(0, applied - inProgress);
-  return Math.abs(applied - taken) < Math.abs(without - taken) ? applied : without;
+function openChoices(courses: readonly Course[]): Record<string, number> {
+  const open: Record<string, number> = {};
+  for (const course of courses.filter((entry) => entry.placeholder)) {
+    const requirement = requirementOf(course);
+    open[requirement] = (open[requirement] ?? 0) + course.credits;
+  }
+  return open;
 }
 
 function canParse(doc: Document): boolean {

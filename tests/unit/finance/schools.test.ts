@@ -4,11 +4,9 @@ import { parseSchoolIndex, tuitionFromSchool } from '../../../src/core/finance';
 import { TUITION } from './builders';
 
 describe('school index', () => {
-  it('ships only sample schools', () => {
-    const { schools, note } = parseSchoolIndex(index);
-    expect(schools).toHaveLength(5);
-    expect(schools.every((school) => school.name.startsWith('Sample '))).toBe(true);
-    expect(note).toMatch(/fictional/);
+  it('never ships invented schools', () => {
+    const { schools } = parseSchoolIndex(index);
+    expect(schools.filter((school) => /sample|example/i.test(school.name))).toEqual([]);
   });
 
   it('rejects malformed data', () => {

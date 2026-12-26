@@ -72,11 +72,19 @@ All items use `storage.local`. Nothing uses `sync`.
 | `local:tuition` | Tuition and housing | `TuitionProfileSchema` |
 | `local:aid` | Pell, loans, scholarships, salary | `AidProfileSchema` |
 | `local:customScenario` | Edited plan, or null | `PlanScenarioSchema` |
+| `local:writer` | Which planner tab saved last | String |
 | `local:theme` | `system`, `light` or `dark` | String union |
 
 Items are defined once, in `src/platform/storage.ts`. Read them through `readValid`, which checks the
-schema and treats a value that fails as missing. A custom plan that names a course missing from the
-audit is dropped. `wipeLocalData` clears the whole local area.
+schema and treats a value that fails as missing. `wipeLocalData` clears the whole local area.
+
+The planner saves its four items in one write with `saveWork`, only after a change made in that tab. Every
+open planner listens with `watchWork` and reloads its copy when another tab, the popup or the campus
+page saves or deletes. Without this, an idle tab would write its older copy back.
+
+A new read does not erase a student's work. `carryOverEdits` keeps added, corrected and removed courses,
+added prerequisites and a chosen start term. `refitPlan` then fits the custom plan to the new audit.
+Reader warnings are stored in `audit.notes`, so they show however the planner is opened.
 
 Preset plans are never stored. They are rebuilt from the audit.
 

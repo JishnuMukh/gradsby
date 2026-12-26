@@ -1,6 +1,7 @@
 import '../../assets/planner.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { auditName } from '../../src/core/schema';
 import { App } from '../../src/planner/App';
 import { loadSavedState, loadTheme } from '../../src/planner/persistence';
 import { sampleState } from '../../src/planner/state';
@@ -15,7 +16,7 @@ async function start() {
       <App
         initial={wantsSample ? sampleState() : saved}
         initialTheme={theme}
-        savedAuditName={saved?.audit.program ?? null}
+        savedAuditName={saved ? auditName(saved.audit) : null}
       />
     </StrictMode>,
   );

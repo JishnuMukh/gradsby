@@ -71,7 +71,12 @@ export const sampleTuition: TuitionProfile = {
 export const defaultAid: AidProfile = {
   fullTimeCreditsPerTerm: 12,
   pell: { enabled: true, studentAidIndex: 2500 },
-  loans: { enabled: true, subsidizedAnnual: 5500, unsubsidizedAnnual: 2000 },
+  loans: {
+    enabled: true,
+    subsidizedAnnual: 5500,
+    unsubsidizedAnnual: 2000,
+    byProgress: 'dependent',
+  },
   scholarships: [
     {
       id: 'sample-merit',

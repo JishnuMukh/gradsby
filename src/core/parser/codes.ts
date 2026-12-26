@@ -35,6 +35,22 @@ export function normalizeCode(text: string): string | null {
   return `${match[1]} ${match[2]}`;
 }
 
+const LOOSE_NUMBER = '[A-Z]?\\d+[A-Z]{0,2}';
+/** Some schools write `15-213`, `6.0001` or `CIS*2020`. Every part needs a digit, so `101-Intro` is out. */
+const UNUSUAL = new RegExp(
+  `^(?:([A-Z&]{1,8})[.*-]${LOOSE_NUMBER}|${LOOSE_NUMBER}[.*-]${LOOSE_NUMBER})(?:[.*-]${LOOSE_NUMBER})*$`,
+);
+const YEARS = /^(?:19|20)\d\d-(?:19|20)?\d\d$/;
+
+/** Accepts more than `normalizeCode`. Only for text a person typed as a code. */
+export function typedCode(text: string): string | null {
+  const code = clean(text).toUpperCase();
+  const usual = normalizeCode(code);
+  if (usual || code.length > 20 || YEARS.test(code)) return usual;
+  const match = UNUSUAL.exec(code);
+  return match && !SEASON_SUBJECT.test(match[1] ?? '') ? code : null;
+}
+
 /** Audits print codes in capitals, which separates `CS 101` from `Area 2`. */
 export function isPrintedCode(text: string): boolean {
   return text === text.toUpperCase() && normalizeCode(text) !== null;
@@ -85,7 +101,9 @@ export function parseCourseSpec(text: string): CourseSpec {
 }
 
 export function describeOptions(spec: CourseSpec): string {
-  const codes = spec.options.map((option) => (option.code === '@ @' ? 'Any course' : option.code));
+  const codes = spec.options.map(({ code }) =>
+    code === '@ @' ? 'Any course' : code.replace(/^@ /, 'Any '),
+  );
   const last = codes.pop();
   const list = codes.length > 0 ? `${codes.join(', ')} or ${last}` : (last ?? 'Any course');
   const attribute = spec.attribute ? ` with attribute ${spec.attribute}` : '';

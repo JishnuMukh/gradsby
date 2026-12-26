@@ -30,7 +30,7 @@ function IssueList(props: Omit<NoticesProps, 'notices'>) {
       {earliest ? (
         <p className="mt-2 flex items-center justify-between gap-3">
           <span>
-            The earliest finish with these limits is{' '}
+            The earliest finish found with these limits is{' '}
             <span className="figure">{graduationLabel(earliest)}</span>.
           </span>
           <Button onClick={() => onUseEarliest(earliest)}>Use that date</Button>

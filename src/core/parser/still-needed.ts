@@ -15,6 +15,8 @@ export type NeededReading =
   | { kind: 'items'; items: NeededItem[]; assumedCredits: boolean }
   /** `See Major in Biology section` points at another block and adds nothing itself. */
   | { kind: 'reference' }
+  /** A residency or course-level minimum, which other required courses normally meet. */
+  | { kind: 'minimum'; text: string }
   | { kind: 'unreadable' };
 
 const DEFAULT_CREDITS = 3;
@@ -27,6 +29,10 @@ const CLAUSE = new RegExp(
   'gi',
 );
 const BARE = /(\d{1,3}(?:\.\d+)?)\s+(?:more\s+)?(class(?:es)?|courses?|credits?|hours?|units?)\b/i;
+const MORE =
+  /\b(?:need(?:s|ed)?\s+(?:another\s+)?)?(\d{1,3}(?:\.\d+)?)\s+more\s+(class(?:es)?|courses?|credits?|hours?|units?)\b/i;
+const MINIMUM_WORDS =
+  /\bresiden(?:t|ce|cy)\b|DWRESIDENT|\b(?:\d{3,4}|upper|lower)[\s-]*(?:division|level)\b/i;
 const CHOOSE = /\bchoose\s+(?:from\s+)?(\d{1,2})\s+of\s+the\s+following\b/i;
 
 /** Splits 9 credits into 3 + 3 + 3 and 7 into 4 + 3, so each piece fits a term. */
@@ -75,6 +81,15 @@ function itemsFor(amount: number, byCredits: boolean, spec: CourseSpec): NeededI
   );
 }
 
+/** `12 Credits in @ 3@ or 4@` limits the level of courses, not which ones. `@ @` is a free elective. */
+function isMinimum(spec: CourseSpec): boolean {
+  if (spec.options.length === 0 || spec.options.some((option) => option.subject !== '@')) {
+    return false;
+  }
+  if (spec.attribute) return /resident/i.test(spec.attribute);
+  return spec.options.every((option) => /^@ \d/.test(option.code));
+}
+
 const isCredits = (unit: string): boolean => /^(?:credit|hour|unit)/i.test(unit);
 
 /** Reads the text after "Still needed:", such as `3 Credits in COMP 5970 or 5130 or 4@`. */
@@ -85,6 +100,9 @@ export function readStillNeeded(raw: string): NeededReading {
     byCredits: isCredits(match[2] ?? ''),
     spec: parseCourseSpec(match[3] ?? ''),
   }));
+  if (clauses.length > 0 && clauses.every((clause) => isMinimum(clause.spec))) {
+    return { kind: 'minimum', text };
+  }
   const choose = CHOOSE.exec(text);
   const [first] = clauses;
 
@@ -120,7 +138,9 @@ export function readStillNeeded(raw: string): NeededReading {
   if (/^see\b/i.test(text)) return { kind: 'reference' };
 
   const spec: CourseSpec = { ...parseCourseSpec(findCodes(text).join(' or ')), joiner: 'or' };
-  const bare = BARE.exec(text);
+  if (spec.options.length === 0 && MINIMUM_WORDS.test(text)) return { kind: 'minimum', text };
+  // "You have taken 90 credits and need 30 more credits" asks for 30.
+  const bare = MORE.exec(text) ?? BARE.exec(text);
   if (!bare && spec.options.length === 0) return { kind: 'unreadable' };
   const byCredits = isCredits(bare?.[2] ?? 'class');
   return {

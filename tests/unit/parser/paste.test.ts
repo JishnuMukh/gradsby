@@ -74,3 +74,66 @@ describe('parsePastedCourses', () => {
     expect(parsePastedCourses('hello', NOW).ok).toBe(false);
   });
 });
+
+describe('commas between fields', () => {
+  const read = (line: string) => {
+    const result = parsePastedCourses(`${line}\nCS 100\nCS 110`, new Date('2026-12-25'));
+    if (!result.ok) throw new Error(result.errors.join(' '));
+    const { audit } = result;
+    const course = audit.courses[0];
+    return {
+      title: course?.title,
+      credits: course?.credits,
+      offered: course?.offered,
+      needs: audit.edges.map((edge) => edge.from),
+    };
+  };
+
+  it('reads credits after a comma', () => {
+    expect(read('CS 201, Data Structures, 4')).toMatchObject({
+      title: 'Data Structures',
+      credits: 4,
+    });
+  });
+
+  it('keeps commas that belong to a title or a prerequisite list', () => {
+    expect(read('CS 201, Reading, Writing, 4, needs CS 100, CS 110, Fall')).toEqual({
+      title: 'Reading, Writing',
+      credits: 4,
+      offered: ['Fall'],
+      needs: ['CS 100', 'CS 110'],
+    });
+  });
+
+  it('adds up terms listed one by one', () => {
+    expect(read('CS 201, Intro, 3, Fall, Spring').offered).toEqual(['Fall', 'Spring']);
+  });
+
+  it.each([
+    ['15-213, Systems, 12', 'Systems', 12],
+    ['6.0001 | Python | 6', 'Python', 6],
+    ['MATH 1, Calculus, 4', 'Calculus', 4],
+  ])('accepts the code in "%s"', (line, title, credits) => {
+    expect(read(line)).toMatchObject({ title, credits });
+  });
+
+  it('reads unusual codes in a prerequisite list', () => {
+    const result = parsePastedCourses(
+      '15-122\nCS 100\n15-213 | Systems | 12 | needs CS 100, 15-122',
+      new Date('2026-12-25'),
+    );
+    if (!result.ok) throw new Error(result.errors.join(' '));
+    expect(result.audit.edges.map((edge) => edge.from).sort()).toEqual(['15-122', 'CS 100']);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('does not take a title or a year heading for part of a code', () => {
+    expect(read('CS 201-Intro')).toMatchObject({ title: 'Intro' });
+    for (const heading of ['2026-2027', '2026-27', 'Fall-2026', 'Spring 2027', '3-D Design']) {
+      const result = parsePastedCourses(`${heading}\nCS 100`, new Date('2026-12-25'));
+      if (!result.ok) throw new Error(result.errors.join(' '));
+      expect(result.audit.courses.map((course) => course.id)).toEqual(['CS 100']);
+      expect(result.warnings).toHaveLength(1);
+    }
+  });
+});

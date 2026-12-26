@@ -50,7 +50,7 @@ const LOAN_LEAD: Record<LoanRule, (year: string) => string> = {
   'less-than-full-time': (year) => `Loan limit for ${year} falls to`,
   'single-term': (year) => `Only one term is attended in ${year}. The loan limit falls to`,
   'final-period': (year) =>
-    `Graduating after one term of ${year} prorates that year's loan limit to`,
+    `Your final year, ${year}, is one term long, so its loan limit drops to`,
 };
 
 export function loanNotices(loans: LoanYear, attendedTerms: readonly Term[]): AidNotice[] {

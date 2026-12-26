@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { storage, type WxtStorageItem } from '#imports';
+import { browser, storage, type WxtStorageItem } from '#imports';
 import {
   type AidProfile,
   AidProfileSchema,
@@ -31,6 +31,8 @@ export const customScenarioItem = storage.defineItem<PlanScenario | null>('local
   fallback: null,
   version: 1,
 });
+/** Names the planner tab behind the last write, so a tab can tell its own changes from others. */
+const writerItem = storage.defineItem<string | null>('local:writer', { fallback: null });
 export const themeItem = storage.defineItem<ThemePreference>('local:theme', {
   fallback: 'system',
   version: 1,
@@ -53,6 +55,40 @@ export const readValid = {
   theme: async (): Promise<ThemePreference> =>
     ThemePreferenceSchema.catch('system').parse(await themeItem.getValue()),
 };
+
+interface SavedWork {
+  audit: DegreeAudit;
+  tuition: TuitionProfile;
+  aid: AidProfile;
+  custom: PlanScenario | null;
+}
+
+let writes = 0;
+
+/** Saves everything in one write, so another tab never sees half of a change. */
+export async function saveWork(work: SavedWork, writer: string): Promise<void> {
+  writes += 1;
+  await storage.setItems([
+    { item: auditItem, value: work.audit },
+    { item: tuitionItem, value: work.tuition },
+    { item: aidItem, value: work.aid },
+    { item: customScenarioItem, value: work.custom },
+    // The count makes every write differ, since Chrome reports only values that changed.
+    { item: writerItem, value: `${writer}:${writes}` },
+  ]);
+}
+
+/** Calls back when saved work changes anywhere but in the planner tab named `writer`. */
+export function watchWork(writer: string, onChange: () => void): () => void {
+  const listener = (changes: Record<string, { newValue?: unknown }>, area: string): void => {
+    if (area !== 'local') return;
+    const by = changes.writer?.newValue;
+    if (typeof by === 'string' && by.startsWith(`${writer}:`)) return;
+    if (['audit', 'tuition', 'aid', 'customScenario'].some((key) => key in changes)) onChange();
+  };
+  browser.storage.onChanged.addListener(listener);
+  return () => browser.storage.onChanged.removeListener(listener);
+}
 
 /** Clears the whole local area, including version markers and anything left by older releases. */
 export async function wipeLocalData(): Promise<void> {

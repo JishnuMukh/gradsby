@@ -78,6 +78,12 @@ Annual limits [H4]:
 | 2 | $4,500 | $6,500 | $10,500 |
 | 3 and up | $5,500 | $7,500 | $12,500 |
 
+The app picks the year from credits earned before each academic year starts: under 30 is year 1, under
+60 is year 2, and 60 or more is year 3 and up. The aid rules leave the cut-offs to each school, so 30
+and 60 are an assumption and the aid panel says so. Work in progress counts from the next academic year.
+Dependent is assumed until the student says otherwise, and the planner shows that. A student can also
+enter fixed amounts, which then apply to every year.
+
 When a plan starts in Spring, the Fall before it counts toward that year, whether those courses are still
 in progress or already graded. If none are listed the app says so. Each academic year
 uses exactly one of these rules. Apply it to the subsidized and unsubsidized
@@ -114,7 +120,7 @@ equally or in proportion to credits.
 
 ## Comparing plans
 
-- `delta = plan net - standard net`. It is shown only when both plans place every course.
+- `delta = plan net - standard net`, taken from the whole-dollar totals so it matches them on screen. It is shown only when both plans place every course.
 - `earnings = monthsEarlier * salary / 12 * (1 - tax)`, off by default. It assumes a job starts at
   graduation.
 - Graduate aid follows other rules and is not modeled.

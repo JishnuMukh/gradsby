@@ -15,6 +15,7 @@ import {
 } from '../../core/dag';
 import type { ScenarioCost } from '../../core/finance';
 import {
+  type Course,
   type DegreeAudit,
   type PlanScenario,
   type Season,
@@ -22,16 +23,17 @@ import {
   termFromIndex,
   termIndex,
   termKey,
+  termLabel,
 } from '../../core/schema';
 import { moveInPlan, termOfCourse } from '../state';
-import { buildEdges } from './edges';
+import { buildEdges, isSettled } from './edges';
 import {
   columnAt,
   layoutByPrerequisite,
   layoutByTerm,
   mapCourses,
-  NODE_HEIGHT,
   NODE_WIDTH,
+  nodeSize,
 } from './layout';
 import { CourseNode, type CourseTone, type MapNode, TermNode } from './nodes';
 import { relatedCourses } from './related';
@@ -46,17 +48,21 @@ interface PlanMapProps {
   issues: PlanIssue[];
   analysis: GraphAnalysis;
   mode: MapMode;
+  /** Off when the page itself scrolls, so the wheel does not get stuck on the map. */
+  scrollsWithWheel: boolean;
   selectedId: string | null;
   fullTimeCredits: number;
-  onSelect: (courseId: string | null) => void;
+  onSelect: (courseId: string | null, byKeyboard?: boolean) => void;
   onMove: (courseId: string, term: Term | null) => void;
   onConnect: (from: string, to: string) => void;
 }
 
+const HINT_ID = 'map-keys';
 const NODE_TYPES = { course: CourseNode, term: TermNode };
 const MARGIN = 16;
 /** Below this the course titles stop being readable, so a long plan scrolls instead. */
 const READABLE_ZOOM = 0.8;
+const MIN_ZOOM = 0.35;
 
 const BLOCKED_NOTE: Record<PlanIssueKind, string> = {
   'prerequisite-order': 'Too early',
@@ -70,6 +76,12 @@ const BLOCKED_NOTE: Record<PlanIssueKind, string> = {
 interface DragPreview {
   columnKey: string;
   issues: PlanIssue[];
+}
+
+function describeCourse(course: Course, term: Term | null, note: string): string {
+  const name = course.title ? `${course.code}, ${course.title}` : course.code;
+  const when = term ? `, ${termLabel(term)}` : '';
+  return `${name}, ${course.credits} credits${when}. ${note}`.trim();
 }
 
 function seasonNote(offered: Season[]): string {
@@ -143,10 +155,11 @@ export function PlanMap(props: PlanMapProps) {
         id: course.id,
         type: 'course',
         position: layout.positions.get(course.id) ?? { x: 0, y: 0 },
-        width: NODE_WIDTH,
-        height: NODE_HEIGHT,
+        ...nodeSize(course),
         draggable: mode === 'term' && !satisfied,
-        ariaLabel: `${course.code}, ${course.title}, ${course.credits} credits. ${notes[tone]}`,
+        ariaRole: 'button',
+        domAttributes: { 'aria-describedby': HINT_ID },
+        ariaLabel: describeCourse(course, termOfCourse(scenario, course.id), notes[tone]),
         data: {
           course,
           tone,
@@ -175,22 +188,28 @@ export function PlanMap(props: PlanMapProps) {
   const [nodes, setNodes] = useAnimatedNodes(target, draggingId);
 
   const edges = useMemo(
-    () => buildEdges(courses, analysis, shownIssues, related),
-    [courses, analysis, shownIssues, related],
+    () =>
+      buildEdges(courses, analysis, shownIssues, related).filter(
+        (edge) => mode === 'prerequisite' || !isSettled(edge, layout.columns, related),
+      ),
+    [courses, analysis, shownIssues, related, mode, layout.columns],
   );
 
   const frame = useRef<HTMLDivElement>(null);
-  const fitMap = useCallback(() => {
-    const box = frame.current?.getBoundingClientRect();
-    if (!box || layout.width === 0) return;
-    const fit = Math.min(
-      (box.width - MARGIN * 2) / layout.width,
-      (box.height - MARGIN * 2) / layout.height,
-    );
-    const zoom = Math.min(1.05, Math.max(READABLE_ZOOM, fit));
-    void flow.setViewport({ x: MARGIN, y: MARGIN, zoom }, { duration: 200 });
-  }, [flow, layout.width, layout.height]);
-  useEffect(fitMap, [fitMap]);
+  const fitMap = useCallback(
+    (smallest: number) => {
+      const box = frame.current?.getBoundingClientRect();
+      if (!box || layout.width === 0) return;
+      const fit = Math.min(
+        (box.width - MARGIN * 2) / layout.width,
+        (box.height - MARGIN * 2) / layout.height,
+      );
+      const zoom = Math.min(1.05, Math.max(smallest, fit));
+      void flow.setViewport({ x: MARGIN, y: MARGIN, zoom }, { duration: 200 });
+    },
+    [flow, layout.width, layout.height],
+  );
+  useEffect(() => fitMap(READABLE_ZOOM), [fitMap]);
 
   const onNodesChange: OnNodesChange<MapNode> = useCallback(
     (changes) => setNodes((current) => changes.applyTo(current)),
@@ -221,7 +240,7 @@ export function PlanMap(props: PlanMapProps) {
     if (!courseId) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      onSelect(courseId);
+      onSelect(courseId, true);
       return;
     }
     const direction = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
@@ -235,6 +254,9 @@ export function PlanMap(props: PlanMapProps) {
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: delegates keys from focusable course nodes
     <div ref={frame} className="h-full" onKeyDown={handleKey}>
+      <p id={HINT_ID} className="sr-only">
+        Press Enter for details. Press the left or right arrow key to move the course one term.
+      </p>
       <ReactFlow<MapNode>
         nodes={nodes}
         edges={edges}
@@ -252,8 +274,10 @@ export function PlanMap(props: PlanMapProps) {
         edgesFocusable={false}
         nodeDragThreshold={4}
         deleteKeyCode={null}
-        panOnScroll
-        minZoom={0.35}
+        panOnScroll={props.scrollsWithWheel}
+        zoomOnScroll={false}
+        preventScrolling={props.scrollsWithWheel}
+        minZoom={MIN_ZOOM}
         maxZoom={1.6}
       >
         <Controls
@@ -262,8 +286,8 @@ export function PlanMap(props: PlanMapProps) {
           orientation="horizontal"
           position="bottom-right"
         >
-          <ControlButton onClick={fitMap} aria-label="Reset the view" title="Reset the view">
-            1:1
+          <ControlButton onClick={() => fitMap(MIN_ZOOM)} title="Fit the whole plan on screen">
+            Fit
           </ControlButton>
         </Controls>
       </ReactFlow>

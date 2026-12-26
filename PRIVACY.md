@@ -1,6 +1,6 @@
 # Privacy policy
 
-LedgerPath for Degree Works. Last updated 25 December 2026.
+LedgerPath for Degree Works. Last updated 26 December 2026.
 
 LedgerPath works on your device. It has no server, no account, no analytics and no ads. It never sends
 your audit, plan or financial details to us or to anyone else.
@@ -25,13 +25,15 @@ It does not read other tabs, your browsing history, your passwords or your campu
 
 These are saved in Chrome's extension storage on your device:
 
-- Your program and school name, requirement blocks, and courses with credits, status, term and grade
-  where the audit shows them
-- Prerequisites and plan changes you add
+- Your program and school name, requirement blocks, and courses with credits, status and term where
+  the audit shows them
+- Notes about parts of the audit that could not be read with certainty
+- Courses, corrections, prerequisites and plan changes you add
 - Tuition, housing, scholarship, Student Aid Index, loan and salary figures you enter
 - Your light or dark theme choice
 
-It does not save your name, student ID number or GPA.
+It reads grades only to tell passed courses from failed ones, and does not save them. It does not save
+your name, student ID number or GPA.
 
 This data is not encrypted by LedgerPath. Someone who can use your Chrome profile could open it. Take
 care on a shared computer.
@@ -58,6 +60,7 @@ A change to what LedgerPath reads, saves or shares will be described here before
 
 ## Contact
 
-TODO before release: add a contact email or issue tracker URL.
+Ask a question or report a problem at <https://github.com/JishnuMukh/ledgerpath/issues>. Issues are
+public, so leave out your name, student ID number, grades and any part of your audit.
 
 LedgerPath is not affiliated with Ellucian or any university.

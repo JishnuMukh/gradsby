@@ -4,25 +4,26 @@ import {
   type PlanScenario,
   type Term,
   termFromIndex,
+  termFromKey,
   termIndex,
+  termKey,
+  termLabel,
 } from '../../core/schema';
 import { finishLabel } from '../format';
 import type { MapMode } from '../map/PlanMap';
 import { DEFAULT_SUMMER_CREDITS } from '../state';
-import { Button, CheckField, Segmented } from '../ui/controls';
+import { CheckField, Segmented } from '../ui/controls';
 
 interface PlanToolbarProps {
   scenario: PlanScenario;
   lastTerm: Term | null;
   startTerm: Term;
+  startChoices: Term[];
   bandMaxCredits: number;
   mode: MapMode;
-  canUndo: boolean;
-  canReset: boolean;
   onMode: (mode: MapMode) => void;
   onConstrain: (constraints: PlanConstraints) => void;
-  onUndo: () => void;
-  onReset: () => void;
+  onStart: (term: Term) => void;
 }
 
 const MODES = [
@@ -37,11 +38,14 @@ function stepTerm(term: Term, direction: 1 | -1, allowSummer: boolean): Term {
 }
 
 export function PlanToolbar(props: PlanToolbarProps) {
-  const { scenario, lastTerm, startTerm, bandMaxCredits, mode, canUndo, canReset } = props;
-  const { onMode, onConstrain, onUndo, onReset } = props;
+  const { scenario, lastTerm, startTerm, bandMaxCredits, mode } = props;
+  const { startChoices, onMode, onConstrain, onStart } = props;
   const cap = scenario.constraints.maxCreditsPerTerm;
   const allowSummer = scenario.constraints.allowSummer;
-  const finish = scenario.constraints.targetTerm ?? lastTerm ?? startTerm;
+  const { targetTerm } = scenario.constraints;
+  // A course dragged past the target moves the real finish, and that is the date to show.
+  const ranOver = targetTerm && lastTerm && compareTerms(lastTerm, targetTerm) > 0;
+  const finish = (ranOver ? lastTerm : targetTerm) ?? lastTerm ?? startTerm;
   const earlier = stepTerm(finish, -1, allowSummer);
 
   function constrain(patch: Partial<PlanConstraints>) {
@@ -61,6 +65,20 @@ export function PlanToolbar(props: PlanToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-rule border-b px-4 py-2">
       <Segmented label="Map layout" value={mode} options={MODES} onChange={onMode} />
+      <label className="flex items-center gap-2">
+        Start
+        <select
+          className="h-8 rounded-md border border-rule-strong bg-sheet px-1.5"
+          value={termKey(startTerm)}
+          onChange={(event) => onStart(termFromKey(event.target.value))}
+        >
+          {startChoices.map((term) => (
+            <option key={termKey(term)} value={termKey(term)}>
+              {termLabel(term)}
+            </option>
+          ))}
+        </select>
+      </label>
       <fieldset className="flex items-center gap-2">
         <legend className="sr-only">Graduation date</legend>
         <span>Graduate by</span>
@@ -108,23 +126,6 @@ export function PlanToolbar(props: PlanToolbarProps) {
         checked={allowSummer}
         onChange={(checked) => constrain({ allowSummer: checked })}
       />
-      <span className="ml-auto flex">
-        {canUndo ? (
-          <Button variant="quiet" className="px-2" onClick={onUndo}>
-            Undo
-          </Button>
-        ) : null}
-        {canReset ? (
-          <Button
-            variant="quiet"
-            className="px-2"
-            title="Discard the custom plan"
-            onClick={onReset}
-          >
-            Discard plan
-          </Button>
-        ) : null}
-      </span>
     </div>
   );
 }

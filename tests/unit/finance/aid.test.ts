@@ -64,7 +64,7 @@ describe('aid notices', () => {
     const cost = price({ '2028-Fall': [3] }, LOANS);
     expect(kinds(cost)).toEqual(['loan-final-period', 'loan-below-half-time']);
     expect(cost.notices[0]?.message).toBe(
-      "Graduating after one term of 2028–29 prorates that year's loan limit to 12.5%: $688 subsidized, $250 unsubsidized.",
+      'Your final year, 2028–29, is one term long, so its loan limit drops to 12.5%: $688 subsidized, $250 unsubsidized.',
     );
   });
 

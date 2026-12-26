@@ -1,7 +1,7 @@
 import type { AidProfile, DegreeAudit, PlanScenario, Term, TuitionProfile } from '../schema';
 import { academicYearStart, termKey } from '../schema';
 import { chargeTerm, type TermLoad } from './charges';
-import { computeLoanYear } from './loans';
+import { annualLoanLimits, computeLoanYear } from './loans';
 import { sumCredits, sumMoney, toCents } from './money';
 import { loanNotices, pellEligibilityNotice, pellReducedNotice } from './notices';
 import { scheduledPell, termPell } from './pell';
@@ -46,7 +46,7 @@ export function computeScenarioCost(
   // With courses still unplaced, the last planned term is not the one the student graduates in.
   const graduationTerm = complete ? lastTerm : null;
   const years = yearCosts(terms, (academicYear) =>
-    aid.loans.enabled ? loanYear(academicYear, audit, regular, graduationTerm, aid) : null,
+    aid.loans.enabled ? loanYear(academicYear, audit, loads, graduationTerm, aid) : null,
   );
 
   const notices: AidNotice[] = [...scholarships.notices];
@@ -117,19 +117,33 @@ export function priorFallCredits(audit: DegreeAudit): number {
 function loanYear(
   academicYear: number,
   audit: DegreeAudit,
-  regular: readonly TermLoad[],
+  loads: readonly TermLoad[],
   graduationTerm: Term | null,
   aid: AidProfile,
 ): LoanYear | null {
+  const before = loads.filter((load) => academicYearStart(load.term) < academicYear);
+  // Work still under way counts once its own academic year is over.
+  const finished =
+    academicYearStart(audit.startTerm) === academicYear && audit.startTerm.season === 'Spring'
+      ? 0
+      : audit.creditsInProgress;
+  const limits = annualLoanLimits(
+    aid.loans,
+    audit.creditsEarned +
+      finished +
+      sumCredits(before.map((load) => load.credits + load.communityCollegeCredits)),
+  );
   return computeLoanYear({
     academicYear,
-    terms: regular.filter((load) => academicYearStart(load.term) === academicYear),
+    terms: loads.filter(
+      (load) => isAttendedRegularTerm(load) && academicYearStart(load.term) === academicYear,
+    ),
     priorFallCredits:
       academicYearStart(audit.startTerm) === academicYear ? priorFallCredits(audit) : 0,
     isFinalYear: graduationTerm !== null && academicYearStart(graduationTerm) === academicYear,
     fullTimeCreditsPerTerm: aid.fullTimeCreditsPerTerm,
-    subsidizedAnnual: aid.loans.subsidizedAnnual,
-    unsubsidizedAnnual: aid.loans.unsubsidizedAnnual,
+    subsidizedAnnual: limits.subsidizedAnnual,
+    unsubsidizedAnnual: limits.unsubsidizedAnnual,
   });
 }
 

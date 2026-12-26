@@ -1,13 +1,18 @@
 import {
   type Course,
   type CourseStatus,
+  compareTerms,
   type PrereqEdge,
   type RequirementBlock,
   SeasonSchema,
+  type Term,
+  termIndex,
+  type UnclearCourse,
 } from '../schema';
 import type { CourseRow } from './course-row';
 import { type PrereqClause, resolveEdges } from './prereqs';
 import type { NeededItem } from './still-needed';
+import { termAt } from './terms';
 import { plural, slug, uniqueId } from './text';
 
 const RANK: Record<CourseStatus, number> = {
@@ -17,6 +22,12 @@ const RANK: Record<CourseStatus, number> = {
   remaining: 1,
 };
 const DEFAULT_CREDITS = 3;
+const PERSONAL_HEADING = /\b[A-Z]?\d{6,}\b|@[\w-]+\.|\b(?:audit|worksheet|report)\s+for\b/i;
+
+function laterTerm(a: Term | undefined, b: Term | undefined): Term | undefined {
+  if (!a || !b) return a ?? b;
+  return compareTerms(a, b) >= 0 ? a : b;
+}
 
 interface OpenBlock extends RequirementBlock {
   /** Loose text under the heading, searched for credit totals at the end. */
@@ -28,7 +39,10 @@ export class CourseBook {
   readonly courses = new Map<string, Course>();
   readonly blocks: OpenBlock[] = [];
   readonly warnings = new Set<string>();
+  /** Warnings the planner raises again as checks. Only the popup needs them in words. */
+  readonly raisedByPlanner = new Set<string>();
   readonly titles = new Map<string, string>();
+  private readonly unclear = new Map<string, UnclearCourse>();
   private readonly edges: PrereqEdge[] = [];
   private readonly slots = new Set<string>();
   private assumedCredits = 0;
@@ -36,7 +50,10 @@ export class CourseBook {
   private ambiguousPrereqs = 0;
   private readonly starred = new Set<string>();
 
-  constructor(private readonly redact: (text: string) => string) {}
+  constructor(
+    private readonly redact: (text: string) => string,
+    private readonly now: Date,
+  ) {}
 
   get block(): OpenBlock {
     const current = this.blocks.at(-1);
@@ -44,7 +61,10 @@ export class CourseBook {
   }
 
   openBlock(rawTitle: string): OpenBlock {
-    const title = this.redact(rawTitle).slice(0, 160) || 'Requirements';
+    // A heading that also held an ID or an email is a student line, not a requirement.
+    const redacted = this.redact(rawTitle);
+    const personal = PERSONAL_HEADING.test(rawTitle);
+    const title = (personal ? '' : redacted).slice(0, 160) || 'Requirements';
     const taken = new Set(this.blocks.map((block) => block.id));
     const block: OpenBlock = { id: uniqueId(slug(title), taken), title, notes: [] };
     this.blocks.push(block);
@@ -53,23 +73,61 @@ export class CourseBook {
 
   addTaken(row: CourseRow): string | null {
     if (row.status === 'not-earned') return null;
+    const status = this.settledStatus(row);
     if (row.credits === null) {
       this.warnings.add(
         `${row.code} had no readable credit value, so ${DEFAULT_CREDITS} credits were assumed.`,
       );
     }
-    this.put({
+    const course = {
       id: row.code,
-      code: row.code,
       title: this.redact(row.title) || (this.titles.get(row.code) ?? ''),
       credits: row.credits ?? DEFAULT_CREDITS,
-      status: row.status,
-      offered: [...SeasonSchema.options],
       blockId: this.block.id,
-      placeholder: false,
       ...(row.term ? { termTaken: row.term } : {}),
+    };
+    if (!status) {
+      this.unclear.set(row.code, course);
+      return null;
+    }
+    this.put({
+      ...course,
+      code: row.code,
+      status,
+      offered: [...SeasonSchema.options],
+      placeholder: false,
     });
     return row.code;
+  }
+
+  /**
+   * Null when only the student can say. A course with no usable grade is under way if its term has
+   * not ended. Grades can post late, so one marked in progress gets one term more.
+   */
+  private settledStatus(row: CourseRow): CourseStatus | null {
+    if (row.status !== 'unclear' && row.status !== 'in-progress') {
+      return row.status === 'not-earned' ? null : row.status;
+    }
+    if (!row.term) return row.status === 'in-progress' ? 'in-progress' : null;
+    const age = termIndex(termAt(this.now)) - termIndex(row.term);
+    return age <= (row.status === 'in-progress' ? 1 : 0) ? 'in-progress' : null;
+  }
+
+  get hasUnclear(): boolean {
+    return this.unclear.size > 0;
+  }
+
+  /** Leaves out a course that another row shows as taken. */
+  finishUnclear(): UnclearCourse[] {
+    const open = [...this.unclear.values()].filter(
+      ({ id }) => (this.courses.get(id)?.status ?? 'remaining') === 'remaining',
+    );
+    for (const { id } of open) {
+      this.addForPopup(
+        `${id} has no grade LedgerPath can read. The planner asks whether you passed it.`,
+      );
+    }
+    return open;
   }
 
   markTransfer(id: string): void {
@@ -149,15 +207,24 @@ export class CourseBook {
       );
     }
     const winner = RANK[course.status] > RANK[existing.status] ? course : existing;
+    // The latest attempt is kept, so a repeated course can be told from its first try.
+    const termTaken = laterTerm(existing.termTaken, course.termTaken);
     this.courses.set(course.id, {
       ...winner,
       title: existing.title || course.title,
       blockId: existing.blockId,
+      ...(termTaken ? { termTaken } : {}),
       status:
         existing.status === 'transfer' && winner.status === 'completed'
           ? 'transfer'
           : winner.status,
     });
+  }
+
+  addMinimum(label: string, text: string): void {
+    this.warnings.add(
+      `${this.redact(label).slice(0, 80)}: the audit also asks for "${this.redact(text).slice(0, 120)}". Courses you already need usually cover a minimum like this, so no extra course was added.`,
+    );
   }
 
   addMalformedRow(): void {
@@ -175,10 +242,15 @@ export class CourseBook {
     }
   }
 
+  addForPopup(warning: string): void {
+    this.warnings.add(warning);
+    this.raisedByPlanner.add(warning);
+  }
+
   finishEdges(): PrereqEdge[] {
     const { edges } = resolveEdges(this.edges, (id) => this.courses.has(id));
     if (edges.length === 0) {
-      this.warnings.add('This audit does not list prerequisites. You can add them in the planner.');
+      this.addForPopup('This audit does not list prerequisites. You can add them in the planner.');
     }
     const explained = new Set(edges.map((edge) => edge.to));
     const unnamed = [...this.starred].filter((id) => !explained.has(id)).length;
@@ -203,7 +275,7 @@ export class CourseBook {
     }
     if (this.assumedCredits > 0) {
       this.warnings.add(
-        `The audit gives no credit value for ${plural(this.assumedCredits, 'remaining class', 'remaining classes')}, so ${DEFAULT_CREDITS} credits each were assumed.`,
+        `The audit gives no credit value for ${plural(this.assumedCredits, 'remaining class', 'remaining classes')}, so ${DEFAULT_CREDITS} credits ${this.assumedCredits === 1 ? 'were' : 'each were'} assumed.`,
       );
     }
     return [...this.warnings];

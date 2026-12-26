@@ -1,7 +1,9 @@
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import type { CourseGraphInfo } from '../../core/dag';
 import {
   type Course,
+  type CourseCorrection,
+  type CourseStatus,
   type DegreeAudit,
   type PlanScenario,
   type PrereqEdge,
@@ -13,7 +15,7 @@ import {
 } from '../../core/schema';
 import { plural } from '../format';
 import { termOfCourse } from '../state';
-import { Button, CheckField } from '../ui/controls';
+import { Button, CheckField, NumberField, Segmented } from '../ui/controls';
 
 interface CourseInspectorProps {
   audit: DegreeAudit;
@@ -21,14 +23,22 @@ interface CourseInspectorProps {
   info: CourseGraphInfo | null;
   scenario: PlanScenario;
   termChoices: Term[];
+  /** Moves focus here, for a keyboard user or when the details open below the map. */
+  takeFocus: boolean;
   onClose: () => void;
   onMove: (term: Term | null) => void;
-  onEditOffered: (offered: Season[]) => void;
+  onCorrect: (patch: CourseCorrection) => void;
+  onRemove: () => void;
   onToggleCommunityCollege: () => void;
   onAddPrerequisite: (from: string) => void;
   onRemovePrerequisite: (edge: PrereqEdge) => void;
 }
 
+const STATUSES = [
+  { value: 'remaining', label: 'Still needed' },
+  { value: 'in-progress', label: 'In progress' },
+  { value: 'completed', label: 'Already done' },
+] as const satisfies readonly { value: CourseStatus; label: string }[];
 const SEASONS: Season[] = ['Fall', 'Spring', 'Summer'];
 const SOURCE_NOTE: Record<PrereqEdge['source'], string> = {
   audit: 'from the audit',
@@ -114,8 +124,12 @@ function PrerequisiteEditor(
 
 export function CourseInspector(props: CourseInspectorProps) {
   const { audit, course, info, scenario, termChoices } = props;
-  const { onClose, onMove, onEditOffered, onToggleCommunityCollege } = props;
+  const { takeFocus, onClose, onMove, onCorrect, onRemove, onToggleCommunityCollege } = props;
   const termId = useId();
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (takeFocus) section.current?.focus();
+  }, [takeFocus]);
   const term = termOfCourse(scenario, course.id);
   const remaining = course.status === 'remaining';
   const block = audit.blocks.find((entry) => entry.id === course.blockId);
@@ -124,11 +138,19 @@ export function CourseInspector(props: CourseInspectorProps) {
     const next = SEASONS.filter((entry) =>
       entry === season ? on : course.offered.includes(entry),
     );
-    if (next.length > 0) onEditOffered(next);
+    if (next.length > 0) onCorrect({ offered: next });
   }
 
   return (
-    <section aria-labelledby="inspector-title" className="border-rule-strong border-b pb-4">
+    <section
+      ref={section}
+      tabIndex={-1}
+      aria-labelledby="inspector-title"
+      className="border-rule-strong border-b pb-4 outline-none"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose();
+      }}
+    >
       <div className="flex items-start justify-between gap-3">
         <h2 id="inspector-title" className="font-bold font-display text-[15px] leading-tight">
           <span className="figure block text-[13px]">{course.code}</span>
@@ -136,9 +158,22 @@ export function CourseInspector(props: CourseInspectorProps) {
         </h2>
         <Button onClick={onClose}>Close</Button>
       </div>
-      <p className="mt-1 text-ink-2">
-        <span className="figure">{course.credits}</span> credits{block ? `, ${block.title}` : ''}
-      </p>
+      {block ? <p className="mt-1 text-ink-2">{block.title}</p> : null}
+      <div className="mt-2">
+        <Segmented
+          label="Status"
+          value={course.status === 'transfer' ? 'completed' : course.status}
+          options={STATUSES}
+          onChange={(status) => onCorrect({ status })}
+        />
+      </div>
+      <NumberField
+        label="Credits"
+        max={30}
+        step={0.5}
+        value={course.credits}
+        onCommit={(credits) => onCorrect({ credits })}
+      />
       {remaining && info ? <p className="mt-2">{scheduleSummary(info)}</p> : null}
       {remaining ? (
         <>
@@ -177,7 +212,17 @@ export function CourseInspector(props: CourseInspectorProps) {
               />
             ))}
           </fieldset>
-          <PrerequisiteEditor {...props} />
+          <PrerequisiteEditor
+            {...props}
+            onRemovePrerequisite={(edge) => {
+              section.current?.focus();
+              props.onRemovePrerequisite(edge);
+            }}
+          />
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className="text-ink-2">Met by another course, or listed by mistake?</span>
+            <Button onClick={onRemove}>Not needed</Button>
+          </div>
         </>
       ) : (
         <p className="mt-2">

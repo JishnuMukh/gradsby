@@ -1,12 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { storage } from '#imports';
 import { parsePastedCourses } from '../../../src/core/parser';
+import { defaultAid, sampleTuition } from '../../../src/core/sample';
 import {
   auditItem,
   customScenarioItem,
   readValid,
+  saveWork,
   themeItem,
+  watchWork,
   wipeLocalData,
 } from '../../../src/platform/storage';
 
@@ -48,5 +51,35 @@ describe('storage', () => {
     await customScenarioItem.setValue(null);
     await wipeLocalData();
     expect(await fakeBrowser.storage.local.get(null)).toEqual({});
+  });
+});
+
+describe('two planner tabs', () => {
+  beforeEach(() => fakeBrowser.reset());
+  const work = () => ({
+    audit: sampleAudit(),
+    tuition: sampleTuition,
+    aid: defaultAid,
+    custom: null,
+  });
+
+  it('tells a tab about changes from another tab, but not about its own', async () => {
+    const seen = vi.fn();
+    const stop = watchWork('tab-a', seen);
+    await saveWork(work(), 'tab-a');
+    await saveWork({ ...work(), tuition: { ...sampleTuition, housingPerTerm: 1 } }, 'tab-a');
+    expect(seen).not.toHaveBeenCalled();
+    await saveWork({ ...work(), tuition: { ...sampleTuition, housingPerTerm: 2 } }, 'tab-b');
+    expect(seen).toHaveBeenCalled();
+    stop();
+  });
+
+  it('tells a tab when saved work is deleted elsewhere', async () => {
+    await saveWork(work(), 'tab-a');
+    const seen = vi.fn();
+    const stop = watchWork('tab-a', seen);
+    await wipeLocalData();
+    expect(seen).toHaveBeenCalled();
+    stop();
   });
 });

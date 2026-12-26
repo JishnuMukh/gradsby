@@ -1,33 +1,48 @@
-import { buildCustomScenario, buildPresetScenarios, moveCourse } from '../core/dag';
+import {
+  buildCustomScenario,
+  buildPresetScenarios,
+  moveCourse,
+  refitPlan,
+  validatePlan,
+} from '../core/dag';
 import { defaultAid, sampleAudit, sampleTuition } from '../core/sample';
 import {
   type AidProfile,
+  addCourse,
+  answerUnclear,
   type Course,
-  compareTerms,
+  type CourseCorrection,
+  correctCourse,
   type DegreeAudit,
   type PlanConstraints,
   type PlanScenario,
   type PrereqEdge,
-  remainingCourses,
+  removeCourse,
   type ScenarioPreset,
   type Term,
   type TuitionProfile,
   termKey,
+  termLabel,
   type Workspace,
   withElectives,
 } from '../core/schema';
 
+/** Everything Undo brings back. Prices and aid are not part of a plan, so they stay as they are. */
 interface PlanSnapshot {
+  audit: DegreeAudit;
   custom: PlanScenario | null;
   activeId: ScenarioPreset;
 }
 
 export interface PlannerState extends PlanSnapshot {
-  audit: DegreeAudit;
   tuition: TuitionProfile;
   aid: AidProfile;
   selectedId: string | null;
   history: PlanSnapshot[];
+  /** What the last action did, in words. Shown under the map and read out by screen readers. */
+  status: string;
+  /** Names the field being typed in, so one number is one undo step and not one per key. */
+  typing: string | null;
 }
 
 export type PlannerAction =
@@ -37,7 +52,12 @@ export type PlannerAction =
   | { type: 'move'; courseId: string; term: Term | null }
   | { type: 'constrain'; constraints: PlanConstraints }
   | { type: 'toggle-community-college'; courseId: string }
-  | { type: 'edit-course'; courseId: string; patch: Partial<Pick<Course, 'credits' | 'offered'>> }
+  | { type: 'correct-course'; courseId: string; patch: CourseCorrection }
+  | { type: 'remove-course'; courseId: string }
+  | { type: 'add-course'; course: Pick<Course, 'code' | 'title' | 'credits'> }
+  | { type: 'answer-unclear'; courseIds: string[]; passed: boolean }
+  | { type: 'set-start'; term: Term }
+  | { type: 'dismiss-notes' }
   | { type: 'add-prerequisite'; from: string; to: string }
   | { type: 'remove-prerequisite'; edge: PrereqEdge }
   | { type: 'add-electives' }
@@ -56,19 +76,6 @@ const NO_GRANTS: AidProfile = {
 };
 export const DEFAULT_SUMMER_CREDITS = 9;
 
-/** A saved plan is stale once its courses are finished or its first term has passed. */
-function stillFits(audit: DegreeAudit, plan: PlanScenario): boolean {
-  const placed = [
-    ...plan.terms.flatMap((entry) => entry.courseIds),
-    ...plan.unplaced.map((entry) => entry.courseId),
-  ].sort();
-  const remaining = remainingCourses(audit)
-    .map((course) => course.id)
-    .sort();
-  const started = plan.terms.some((entry) => compareTerms(entry.term, audit.startTerm) < 0);
-  return !started && placed.join('\n') === remaining.join('\n');
-}
-
 export function initialState(
   audit: DegreeAudit,
   saved: {
@@ -77,7 +84,7 @@ export function initialState(
     custom?: PlanScenario | null;
   } = {},
 ): PlannerState {
-  const custom = saved.custom && stillFits(audit, saved.custom) ? saved.custom : null;
+  const custom = saved.custom ? refitPlan(audit, saved.custom) : null;
   return {
     audit,
     tuition: saved.tuition ?? sampleTuition,
@@ -86,6 +93,8 @@ export function initialState(
     activeId: custom ? 'custom' : 'standard',
     selectedId: null,
     history: [],
+    status: '',
+    typing: null,
   };
 }
 
@@ -117,13 +126,63 @@ export function activeScenario(state: PlannerState): PlanScenario {
 }
 
 function withPlan(state: PlannerState, custom: PlanScenario): PlannerState {
-  const snapshot: PlanSnapshot = { custom: state.custom, activeId: state.activeId };
+  const replaced = state.custom !== null && state.activeId !== 'custom';
   return {
-    ...state,
+    ...remember(state),
     custom,
     activeId: 'custom',
-    history: [...state.history, snapshot].slice(-HISTORY_LIMIT),
+    status: replaced ? 'This replaced your earlier custom plan. Undo brings it back.' : '',
   };
+}
+
+function remember(state: PlannerState): PlannerState {
+  const { audit, custom, activeId } = state;
+  return {
+    ...state,
+    history: [...state.history, { audit, custom, activeId }].slice(-HISTORY_LIMIT),
+    typing: null,
+  };
+}
+
+/** Changing the audit rebuilds the presets. A hand-made plan is kept and fitted to the change. */
+function withAudit(
+  state: PlannerState,
+  audit: DegreeAudit,
+  status: string,
+  typing: string | null = null,
+): PlannerState {
+  if (audit === state.audit) return state;
+  return {
+    ...(typing !== null && typing === state.typing ? state : remember(state)),
+    typing,
+    audit,
+    custom: state.custom ? refitPlan(audit, state.custom) : null,
+    selectedId: audit.courses.some((course) => course.id === state.selectedId)
+      ? state.selectedId
+      : null,
+    status,
+  };
+}
+
+function codeOf(state: PlannerState, courseId: string): string {
+  return state.audit.courses.find((course) => course.id === courseId)?.code ?? courseId;
+}
+
+function moveStatus(state: PlannerState, courseId: string, term: Term | null): string {
+  const code = codeOf(state, courseId);
+  if (!term) return `${code} is not in any term.`;
+  const problem = validatePlan(state.audit, activeScenario(state)).find(
+    (issue) => issue.courseId === courseId,
+  );
+  return [`${code} moved to ${termLabel(term)}.`, problem?.message, state.status]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function correctionStatus(code: string, patch: CourseCorrection): string {
+  if (patch.status === 'remaining') return `${code} is back in the plan.`;
+  if (patch.status) return `${code} counts as taken.`;
+  return `${code} updated.`;
 }
 
 /** Dropping a course into a summer is a decision to use summers, so the limits follow. */
@@ -163,7 +222,11 @@ function sameEdge(a: PrereqEdge, b: PrereqEdge): boolean {
 function addPrerequisite(state: PlannerState, from: string, to: string): PlannerState {
   const edge: PrereqEdge = { from, to, kind: 'prereq', source: 'user' };
   if (from === to || state.audit.edges.some((existing) => sameEdge(existing, edge))) return state;
-  return { ...state, audit: { ...state.audit, edges: [...state.audit.edges, edge] } };
+  return withAudit(
+    state,
+    { ...state.audit, edges: [...state.audit.edges, edge] },
+    `${codeOf(state, to)} now needs ${codeOf(state, from)}.`,
+  );
 }
 
 export function plannerReducer(state: PlannerState, action: PlannerAction): PlannerState {
@@ -171,11 +234,14 @@ export function plannerReducer(state: PlannerState, action: PlannerAction): Plan
     case 'load':
       return action.state;
     case 'activate':
-      return { ...state, activeId: action.id };
+      return { ...state, activeId: action.id, status: '' };
     case 'select':
-      return { ...state, selectedId: action.courseId };
-    case 'move':
-      return withPlan(state, moveInPlan(activeScenario(state), action.courseId, action.term));
+      return { ...state, selectedId: action.courseId, typing: null };
+    case 'move': {
+      const plan = moveInPlan(activeScenario(state), action.courseId, action.term);
+      const moved = withPlan(state, plan);
+      return { ...moved, status: moveStatus(moved, action.courseId, action.term) };
+    }
     case 'constrain':
       return withPlan(
         state,
@@ -187,51 +253,82 @@ export function plannerReducer(state: PlannerState, action: PlannerAction): Plan
       );
     case 'toggle-community-college':
       return toggleCommunityCollege(state, action.courseId);
-    case 'edit-course':
+    case 'correct-course':
+      return withAudit(
+        state,
+        correctCourse(state.audit, action.courseId, action.patch),
+        correctionStatus(codeOf(state, action.courseId), action.patch),
+        action.patch.credits === undefined ? null : `credits of ${action.courseId}`,
+      );
+    case 'remove-course':
+      return withAudit(
+        state,
+        removeCourse(state.audit, action.courseId),
+        `${codeOf(state, action.courseId)} removed. Undo brings it back.`,
+      );
+    case 'add-course':
+      return withAudit(
+        state,
+        addCourse(state.audit, action.course),
+        `${action.course.code} added.`,
+      );
+    case 'answer-unclear':
+      return withAudit(
+        state,
+        action.courseIds.reduce(
+          (audit, courseId) => answerUnclear(audit, courseId, action.passed),
+          state.audit,
+        ),
+        `${action.courseIds.length > 3 ? `${action.courseIds.length} courses` : action.courseIds.join(', ')}: ${action.passed ? 'counted as taken' : 'not counted'}.`,
+      );
+    case 'set-start':
+      return withAudit(
+        state,
+        { ...state.audit, startTerm: action.term, startChosen: true },
+        `Planning starts in ${termLabel(action.term)}.`,
+      );
+    case 'dismiss-notes': {
+      const withoutNotes = ({ notes: _, ...audit }: DegreeAudit): DegreeAudit => audit;
       return {
         ...state,
-        audit: {
-          ...state.audit,
-          courses: state.audit.courses.map((course) =>
-            course.id === action.courseId ? { ...course, ...action.patch } : course,
-          ),
-        },
+        audit: withoutNotes(state.audit),
+        history: state.history.map((past) => ({ ...past, audit: withoutNotes(past.audit) })),
       };
+    }
     case 'add-prerequisite':
       return addPrerequisite(state, action.from, action.to);
     case 'remove-prerequisite':
-      return {
-        ...state,
-        audit: {
+      return withAudit(
+        state,
+        {
           ...state.audit,
           edges: state.audit.edges.filter((edge) => !sameEdge(edge, action.edge)),
         },
-      };
+        `${codeOf(state, action.edge.to)} no longer needs ${codeOf(state, action.edge.from)}.`,
+      );
     case 'add-electives':
-      // A custom plan has no place for the new courses, so planning restarts from the presets.
-      return {
-        ...state,
-        audit: withElectives(state.audit),
-        custom: null,
-        activeId: state.activeId === 'custom' ? 'standard' : state.activeId,
-        history: [],
-      };
+      return withAudit(state, withElectives(state.audit), 'Electives added.');
     case 'set-tuition':
       return { ...state, tuition: action.tuition };
     case 'set-aid':
       return { ...state, aid: action.aid };
     case 'undo': {
       const previous = state.history.at(-1);
-      return previous ? { ...state, ...previous, history: state.history.slice(0, -1) } : state;
+      if (!previous) return state;
+      return {
+        ...state,
+        ...previous,
+        history: state.history.slice(0, -1),
+        typing: null,
+        status: 'Last change undone.',
+      };
     }
     case 'reset-plan':
       return {
-        ...state,
+        ...remember(state),
         custom: null,
         activeId: 'standard',
-        history: [...state.history, { custom: state.custom, activeId: state.activeId }].slice(
-          -HISTORY_LIMIT,
-        ),
+        status: 'Custom plan discarded. Undo brings it back.',
       };
   }
 }

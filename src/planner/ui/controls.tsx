@@ -1,4 +1,4 @@
-import { type ButtonHTMLAttributes, type ReactNode, useEffect, useId, useState } from 'react';
+import { type ComponentProps, type ReactNode, useEffect, useId, useState } from 'react';
 
 const BUTTON =
   'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-45';
@@ -9,7 +9,7 @@ const VARIANT = {
   danger: 'border-stop bg-sheet text-stop enabled:hover:bg-stop-wash',
 } as const;
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ComponentProps<'button'> {
   variant?: keyof typeof VARIANT;
 }
 

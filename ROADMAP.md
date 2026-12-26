@@ -60,7 +60,7 @@ Images:
 
 Privacy tab:
 
-- [ ] Public privacy policy URL, with the contact TODO in PRIVACY.md filled in
+- [x] Public privacy policy URL, with a contact in PRIVACY.md
 - [ ] Single purpose: plan the remaining semesters of a degree from a degree audit and compare their
       cost
 - [ ] `activeTab`: reads the audit in the current tab after the student clicks the button in the popup

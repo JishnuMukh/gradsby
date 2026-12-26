@@ -14,14 +14,25 @@ export function sumCredits(courses: Iterable<Course>, ...statuses: CourseStatus[
   return Math.round(total * 100) / 100;
 }
 
-type Draft = Omit<DegreeAudit, 'schemaVersion' | 'id' | 'startTerm' | 'createdAt'>;
+type Draft = Omit<DegreeAudit, 'schemaVersion' | 'id' | 'startTerm' | 'createdAt' | 'notes'>;
 
-export function finishAudit(draft: Draft, now: Date, warnings: string[]): ParseResult {
+const MAX_NOTES = 60;
+const MAX_NOTE_LENGTH = 600;
+
+export function finishAudit(
+  draft: Draft,
+  now: Date,
+  warnings: string[],
+  notes: string[] = warnings,
+): ParseResult {
   const inProgress = draft.courses.flatMap((course) =>
     course.status === 'in-progress' && course.termTaken ? [course.termTaken] : [],
   );
   const parsed = DegreeAuditSchema.safeParse({
     ...draft,
+    ...(notes.length > 0
+      ? { notes: notes.slice(0, MAX_NOTES).map((note) => note.slice(0, MAX_NOTE_LENGTH)) }
+      : {}),
     schemaVersion: AUDIT_SCHEMA_VERSION,
     id: `${draft.source}-${now.getTime()}`,
     startTerm: firstOpenTerm(inProgress, now),

@@ -56,6 +56,8 @@
   --font-display: "Schibsted Grotesk Variable", "Avenir Next", sans-serif;
   --font-sans: "Public Sans Variable", "Avenir Next", sans-serif;
   --font-mono: "Spline Sans Mono Variable", ui-monospace, monospace;
+  /* Below this the map and the cost table no longer fit side by side. */
+  --breakpoint-wide: 1100px;
   --radius-sm: 2px;
   --radius-md: 3px;
 }

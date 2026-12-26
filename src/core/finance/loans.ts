@@ -1,4 +1,5 @@
-import type { Term } from '../schema';
+import type { AidProfile, Term } from '../schema';
+import { LOAN_LIMIT_PRESETS, type LoanLimitPreset } from './constants';
 import { roundHalfUp, sumCredits } from './money';
 import type { LoanRule, LoanYear } from './types';
 
@@ -7,6 +8,23 @@ import type { LoanRule, LoanYear } from './types';
  * (AID_SOURCES.loanProration), whatever load the school calls full-time.
  */
 const ACADEMIC_YEAR_CREDITS = 24;
+
+/** Thirty credits a year is the usual cut. The aid rules leave the exact one to each school. */
+const CREDITS_PER_YEAR_LEVEL = 30;
+
+export function annualLoanLimits(
+  loans: AidProfile['loans'],
+  creditsEarnedByThen: number,
+): LoanLimitPreset {
+  if (!loans.byProgress) return loans;
+  const level =
+    creditsEarnedByThen < CREDITS_PER_YEAR_LEVEL
+      ? 'year1'
+      : creditsEarnedByThen < CREDITS_PER_YEAR_LEVEL * 2
+        ? 'year2'
+        : 'year3plus';
+  return LOAN_LIMIT_PRESETS[level][loans.byProgress];
+}
 
 export interface LoanYearInput {
   academicYear: number;

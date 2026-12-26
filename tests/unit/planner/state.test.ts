@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { validatePlan } from '../../../src/core/dag';
+import { parsePastedCourses } from '../../../src/core/parser';
 import { sampleAudit } from '../../../src/core/sample';
+import { creditsLeft } from '../../../src/core/schema';
 import { groupNotices } from '../../../src/planner/ledger/groupNotices';
 import {
   activeScenario,
@@ -61,6 +63,106 @@ describe('plannerReducer', () => {
   });
 });
 
+describe('correcting an audit', () => {
+  const real = initialState({ ...sampleAudit, source: 'degree-works' });
+  const credits = (state: typeof real) => ({
+    earned: state.audit.creditsEarned,
+    left: creditsLeft(state.audit),
+  });
+
+  it('moves credits to earned when a course is already done, and undo moves them back', () => {
+    const done = plannerReducer(real, {
+      type: 'correct-course',
+      courseId: 'STAT 301',
+      patch: { status: 'completed' },
+    });
+    const size = real.audit.courses.find((course) => course.id === 'STAT 301')?.credits ?? 0;
+    expect(credits(done).earned).toBe(credits(real).earned + size);
+    expect(credits(done).left).toBe(credits(real).left - size);
+    expect(plannerReducer(done, { type: 'undo' }).audit).toBe(real.audit);
+  });
+
+  it('keeps a hand-made plan when a course is removed, and removes its prerequisites', () => {
+    const moved = plannerReducer(real, { type: 'move', courseId: 'STAT 301', term: SPRING_2028 });
+    const removed = plannerReducer(moved, { type: 'remove-course', courseId: 'CS 350' });
+    expect(removed.activeId).toBe('custom');
+    expect(JSON.stringify(removed.custom)).not.toContain('CS 350');
+    expect(removed.audit.edges.some((edge) => edge.to === 'CS 350')).toBe(false);
+  });
+
+  it('places an added course without breaking a rule', () => {
+    const moved = plannerReducer(real, { type: 'move', courseId: 'STAT 301', term: SPRING_2028 });
+    const before = validatePlan(moved.audit, activeScenario(moved)).length;
+    const added = plannerReducer(moved, {
+      type: 'add-course',
+      course: { code: 'ART 101', title: '', credits: 3 },
+    });
+    expect(validatePlan(added.audit, activeScenario(added)).length).toBeLessThanOrEqual(before);
+    expect(JSON.stringify(added.custom?.terms)).toContain('ART 101');
+  });
+
+  it('never plans a course before a later start term', () => {
+    const moved = plannerReducer(real, { type: 'move', courseId: 'STAT 301', term: SPRING_2028 });
+    const later = plannerReducer(moved, {
+      type: 'set-start',
+      term: { year: 2027, season: 'Fall' },
+    });
+    const first = activeScenario(later).terms.find((entry) => entry.courseIds.length > 0);
+    expect(first?.term).toEqual({ year: 2027, season: 'Fall' });
+  });
+
+  it('moves what depends on a course that a later start pushed back', () => {
+    const pasted = parsePastedCourses(
+      'AA 101\nAA 201 | needs AA 101\nAA 301 | needs AA 201\nAA 401 | needs AA 301',
+      new Date('2026-12-26'),
+    );
+    if (!pasted.ok) throw new Error('fixture failed');
+    const start = initialState(pasted.audit);
+    const custom = plannerReducer(start, {
+      type: 'constrain',
+      constraints: activeScenario(start).constraints,
+    });
+    const later = plannerReducer(custom, {
+      type: 'set-start',
+      term: { year: 2027, season: 'Fall' },
+    });
+    expect(later.activeId).toBe('custom');
+    expect(validatePlan(later.audit, activeScenario(later))).toEqual([]);
+  });
+
+  it('undoes a typed number in one step', () => {
+    const type = (state: typeof real, credits: number) =>
+      plannerReducer(state, { type: 'correct-course', courseId: 'STAT 301', patch: { credits } });
+    const typed = type(type(real, 1), 12);
+    expect(plannerReducer(typed, { type: 'undo' }).audit).toBe(real.audit);
+  });
+
+  it('does not bring dismissed notes back with undo', () => {
+    const noted = initialState({ ...real.audit, notes: ['Check this.'] });
+    const moved = plannerReducer(noted, { type: 'move', courseId: 'STAT 301', term: SPRING_2028 });
+    const undone = plannerReducer(plannerReducer(moved, { type: 'dismiss-notes' }), {
+      type: 'undo',
+    });
+    expect(undone.audit.notes).toBeUndefined();
+  });
+
+  it('says where a moved course went and what is wrong with it', () => {
+    const moved = plannerReducer(real, {
+      type: 'move',
+      courseId: 'CS 350',
+      term: { year: 2027, season: 'Spring' },
+    });
+    expect(moved.status).toContain('CS 350 moved to Spring 2027. CS 350 needs CS 201');
+  });
+
+  it('says when an earlier custom plan was replaced', () => {
+    const custom = plannerReducer(real, { type: 'move', courseId: 'STAT 301', term: SPRING_2028 });
+    const back = plannerReducer(custom, { type: 'activate', id: 'standard' });
+    const again = plannerReducer(back, { type: 'move', courseId: 'STAT 301', term: SUMMER_2027 });
+    expect(again.status).toContain('replaced your earlier custom plan');
+  });
+});
+
 describe('initialState', () => {
   it('counts no grants for a real audit until the student enters them', () => {
     const { aid } = initialState({ ...sampleAudit, source: 'degree-works' });
@@ -80,13 +182,17 @@ describe('saved plans', () => {
     expect(stateFromWorkspace(toWorkspace(moved)).custom).toEqual(moved.custom);
   });
 
-  it('are dropped when a planned course has since been finished', () => {
+  it('keep their other courses when one has since been finished', () => {
     const courses = sampleAudit.courses.map((course) =>
       course.id === 'CS 201' ? { ...course, status: 'completed' as const } : course,
     );
     const next = initialState({ ...sampleAudit, courses }, { custom: moved.custom });
-    expect(next.custom).toBeNull();
-    expect(next.activeId).toBe('standard');
+    expect(next.activeId).toBe('custom');
+    const placed = next.custom?.terms.flatMap((entry) => entry.courseIds) ?? [];
+    expect(placed).not.toContain('CS 201');
+    expect(next.custom?.terms.find((entry) => entry.courseIds.includes('STAT 301'))?.term).toEqual(
+      SPRING_2028,
+    );
   });
 });
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { DegreeAudit } from '../../src/core/schema';
 import { useAppliedTheme } from '../../src/planner/theme';
 import { Button, CheckField } from '../../src/planner/ui/controls';
+import { Wordmark } from '../../src/planner/ui/Wordmark';
 import type { ReadAuditReply } from '../../src/platform/messages';
 import { openPlanner, type PlannerQuery } from '../../src/platform/planner-tab';
 import { readValid, type ThemePreference } from '../../src/platform/storage';
@@ -31,7 +32,6 @@ export function App({ initialAudit, page, theme }: AppProps) {
       : audit
         ? 'open'
         : 'sample';
-  const variant = (name: Primary) => (name === primary ? 'primary' : 'plain');
 
   async function read(tabId: number) {
     setBusy(true);
@@ -46,15 +46,31 @@ export function App({ initialAudit, page, theme }: AppProps) {
     window.close();
   }
 
+  const available: { name: Primary; label: string; run: () => Promise<void> }[] = [
+    ...(page
+      ? [
+          {
+            name: 'read' as const,
+            label: busy ? 'Reading' : 'Read this audit',
+            run: () => read(page.tabId),
+          },
+        ]
+      : []),
+    ...(audit ? [{ name: 'open' as const, label: 'Open planner', run: () => open() }] : []),
+    { name: 'sample', label: 'Try sample audit', run: () => open({ source: 'sample' }) },
+  ];
+  // The main action comes first for the eye and for the Tab key.
+  const actions = available.sort((a, b) => Number(b.name === primary) - Number(a.name === primary));
+
   return (
     <main className="w-[340px] p-4">
-      <h1 className="font-bold font-display text-[17px] leading-tight">LedgerPath</h1>
+      <Wordmark />
       <div className="mt-3">
         {audit ? (
           <AuditSummary audit={audit} />
         ) : (
           <p>
-            Open your audit in Degree Works, then read it here to plan the courses you have left.
+            See what each graduation date costs. Open your audit in Degree Works, then read it here.
           </p>
         )}
       </div>
@@ -62,19 +78,17 @@ export function App({ initialAudit, page, theme }: AppProps) {
       <div aria-live="polite">{reply ? <ReadResult reply={reply} /> : null}</div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        {page ? (
-          <Button variant={variant('read')} disabled={busy} onClick={() => void read(page.tabId)}>
-            {busy ? 'Reading' : 'Read this audit'}
+        {actions.map((action) => (
+          <Button
+            key={action.name}
+            variant={action.name === primary ? 'primary' : 'plain'}
+            className={action.name === primary ? 'basis-full' : 'flex-1'}
+            disabled={busy}
+            onClick={() => void action.run()}
+          >
+            {action.label}
           </Button>
-        ) : null}
-        {audit ? (
-          <Button variant={variant('open')} onClick={() => void open()}>
-            Open planner
-          </Button>
-        ) : null}
-        <Button variant={variant('sample')} onClick={() => void open({ source: 'sample' })}>
-          Try sample audit
-        </Button>
+        ))}
       </div>
 
       {page?.edu ? <LauncherToggle edu={page.edu} enabled={page.launcherEnabled} /> : null}
@@ -159,7 +173,8 @@ function LauncherToggle({
         onChange={(next) => void change(next)}
         label={
           <>
-            Always show button on <span className="figure block break-all">{edu.host}</span>
+            Always show the LedgerPath button on{' '}
+            <span className="figure block break-all">{edu.host}</span>
           </>
         }
       />

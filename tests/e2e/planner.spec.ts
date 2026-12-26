@@ -63,6 +63,7 @@ test('a 6-credit final term shows the exact loan, Pell and scholarship effects',
   const courses = ['A 101', 'A 102', 'A 103', 'A 104'].map((code) => `${code} | Fall | 3 | | Fall`);
   const spring = ['B 101', 'B 102'].map((code) => `${code} | Spring | 3 | needs A 101 | Spring`);
   await planner.getByRole('textbox').fill([...courses, ...spring].join('\n'));
+  await planner.getByLabel(/Credits you already have/).fill('60');
   await planner.getByRole('button', { name: 'Plan these courses' }).click();
   await planner.getByRole('button', { name: 'Edit aid' }).click();
   await planner.getByRole('checkbox', { name: 'Include a Pell Grant' }).check();
@@ -81,16 +82,56 @@ test('an impossible finish date shows no savings and offers the earliest one', a
   await planner.getByRole('button', { name: /Graduate by Dec 2027/ }).click();
   await expect(planner.getByRole('radio', { name: /Custom.*6 courses not placed/ })).toBeChecked();
   await planner.getByRole('button', { name: 'Use that date' }).click();
-  await expect(planner.getByRole('radio', { name: /Custom.*May 2028.*−\$9,027/ })).toBeChecked();
+  await expect(planner.getByRole('radio', { name: /Custom.*May 2028.*−\$9,028/ })).toBeChecked();
+});
+
+test('a course marked done leaves the plan, and undo brings it back', async ({ planner }) => {
+  await courseCard(planner, 'STAT 301').click();
+  await planner.getByText('Already done').click();
+  await expect(courseCard(planner, 'STAT 301')).toContainText('Done');
+  await planner.getByRole('button', { name: 'Undo' }).click();
+  await expect(courseCard(planner, 'STAT 301')).toContainText('3 cr');
+});
+
+test('a course can be added and removed again', async ({ planner }) => {
+  await planner.getByRole('button', { name: 'Add course' }).click();
+  await planner.getByLabel('Code').fill('art 101');
+  await planner.getByRole('button', { name: 'Add course' }).last().click();
+  await expect(courseCard(planner, 'ART 101')).toBeVisible();
+  await expect(planner.getByRole('button', { name: 'Add course' })).toBeFocused();
+  await expect(planner.getByRole('region', { name: 'Missing information' })).toContainText(
+    'more credits than your degree needs',
+  );
+  await courseCard(planner, 'ART 101').click();
+  await planner.getByRole('button', { name: 'Not needed' }).click();
+  await expect(courseCard(planner, 'ART 101')).toHaveCount(0);
+  await expect(planner.getByRole('region', { name: 'Last change' })).toBeFocused();
+});
+
+test('the keyboard opens details, moves a course and returns to its card', async ({ planner }) => {
+  const card = courseCard(planner, 'STAT 301');
+  await card.focus();
+  await planner.keyboard.press('Enter');
+  await expect(planner.getByRole('region', { name: /STAT 301/ })).toBeFocused();
+  await planner.keyboard.press('Escape');
+  await expect(card).toBeFocused();
+  await planner.keyboard.press('ArrowRight');
+  await expect(planner.getByText('STAT 301 moved to Summer 2027')).toBeVisible();
+});
+
+test('a later start moves every plan', async ({ planner }) => {
+  await planner.getByLabel('Start').selectOption('2027-Fall');
+  await expect(planner.getByRole('region', { name: /^Spring 2027/ })).toHaveCount(0);
+  await expect(planner.getByRole('region', { name: /^Fall 2027, [1-9]/ })).toBeVisible();
 });
 
 test('exports JSON that imports back to the same plan', async ({ planner }) => {
   await planner.getByRole('button', { name: 'Data and settings' }).click();
   const pending = planner.waitForEvent('download');
-  await planner.getByRole('button', { name: 'Export JSON' }).click();
+  await planner.getByRole('button', { name: 'Save plan' }).click();
   const file = await (await pending).path();
   expect(readFileSync(file, 'utf8')).toContain('ledgerpath-workspace');
-  await planner.getByLabel('Import JSON').setInputFiles(file);
+  await planner.getByLabel('Open saved plan').setInputFiles(file);
   await expect(planner.getByRole('dialog')).toHaveCount(0);
   await expect(planner.getByRole('radio', { name: /Standard.*\$34,609/ })).toBeChecked();
 });
