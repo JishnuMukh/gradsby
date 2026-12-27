@@ -1,4 +1,4 @@
-# LedgerPath for Degree Works
+# Leeway for Degree Works
 
 A Chrome extension that plans your remaining college semesters from a degree audit. It shows which
 prerequisites hold up graduation and what each graduation date would cost.
@@ -25,14 +25,14 @@ npm run build
 
 ## Try it without a login
 
-Click the LedgerPath icon and choose Try sample audit. It uses an invented student and school.
+Click the Leeway icon and choose Try sample audit. It uses an invented student and school.
 
 ## How it works
 
-1. Open your degree audit, click the LedgerPath icon, and choose Read this audit. Nothing is saved
+1. Open your degree audit, click the Leeway icon, and choose Read this audit. Nothing is saved
    until you do.
 2. The planner opens in its own tab with your remaining courses.
-3. Add the prerequisites you know. Audits seldom list them, and LedgerPath doesn't guess.
+3. Add the prerequisites you know. Audits seldom list them, and Leeway doesn't guess.
 4. Enter your school's tuition, housing and aid.
 5. Check the list of what is missing. If your degree needs credits the audit does not name, one click
    adds elective placeholders so the cost is not too low.
@@ -57,7 +57,7 @@ cost of a plan.
 
 ## Privacy
 
-LedgerPath saves your audit and plan on your device and sends them nowhere. It does not save your name,
+Leeway saves your audit and plan on your device and sends them nowhere. It does not save your name,
 student ID or GPA. See [PRIVACY.md](PRIVACY.md).
 
 ## Development

@@ -124,7 +124,7 @@ export class CourseBook {
     );
     for (const { id } of open) {
       this.addForPopup(
-        `${id} has no grade LedgerPath can read. The planner asks whether you passed it.`,
+        `${id} has no grade Leeway can read. The planner asks whether you passed it.`,
       );
     }
     return open;

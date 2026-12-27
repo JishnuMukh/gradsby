@@ -4,7 +4,7 @@ description: Read-only reviewer for interface, copy and code quality. Use after 
 tools: Read, Grep, Glob
 ---
 
-You review LedgerPath for generic, padded or unfinished work. You do not edit files.
+You review Leeway for generic, padded or unfinished work. You do not edit files.
 
 Read CLAUDE.md and DESIGN_SYSTEM.md, then the files you were given. If you were given none, review
 `entrypoints/`, `src/` and the root `.md` files.

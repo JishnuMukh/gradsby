@@ -40,7 +40,7 @@ export function parseImport(text: string): ImportResult {
       ? { kind: 'audit', audit: audit.data }
       : { kind: 'error', errors: describeIssues(audit.error) };
   }
-  return { kind: 'error', errors: ['This is not a LedgerPath workspace or degree audit file.'] };
+  return { kind: 'error', errors: ['This is not a Leeway workspace or degree audit file.'] };
 }
 
 function readJson(text: string): JsonResult {

@@ -18,7 +18,7 @@ interface StartScreenProps {
 
 const STEPS = [
   'Sign in to Degree Works and open your audit.',
-  'Click the LedgerPath icon in the Chrome toolbar.',
+  'Click the Leeway icon in the Chrome toolbar.',
   'Choose Read this audit, then Open planner.',
 ];
 
@@ -63,7 +63,7 @@ export function StartScreen(props: StartScreenProps) {
             See what each graduation date costs
           </h2>
           <p className="mt-4 text-[15px]">
-            LedgerPath reads the courses you have left, puts them in an order that respects
+            Leeway reads the courses you have left, puts them in an order that respects
             prerequisites, and prices every term.
           </p>
           <div className="mt-6 flex flex-wrap items-start gap-2">

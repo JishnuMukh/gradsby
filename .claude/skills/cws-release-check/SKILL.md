@@ -1,6 +1,6 @@
 ---
 name: cws-release-check
-description: Audit a LedgerPath build against the Chrome Web Store checklist. Use before a release or store submission, or when the user asks whether the extension is ready to publish.
+description: Audit a Leeway build against the Chrome Web Store checklist. Use before a release or store submission, or when the user asks whether the extension is ready to publish.
 ---
 
 # Chrome Web Store release check

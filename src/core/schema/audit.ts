@@ -172,6 +172,6 @@ export function withElectives(audit: DegreeAudit): DegreeAudit {
   if (added.length === 0) return audit;
   const blocks = audit.blocks.some((block) => block.id === ELECTIVE_BLOCK)
     ? audit.blocks
-    : [...audit.blocks, { id: ELECTIVE_BLOCK, title: 'Electives added in LedgerPath' }];
+    : [...audit.blocks, { id: ELECTIVE_BLOCK, title: 'Electives added in Leeway' }];
   return { ...audit, blocks, courses: [...audit.courses, ...added] };
 }

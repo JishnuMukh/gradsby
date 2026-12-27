@@ -30,7 +30,7 @@ export function planToIcs(audit: DegreeAudit, scenario: PlanScenario, now: Date)
   const uidPrefix = `${audit.id}-${scenario.id}`.replace(/[^A-Za-z0-9-]/g, '_');
   const event = (uid: string, date: string, summary: string, description: string): string[] => [
     'BEGIN:VEVENT',
-    `UID:${uidPrefix}-${uid}@ledgerpath`,
+    `UID:${uidPrefix}-${uid}@leeway`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${date}`,
     `SUMMARY:${escapeText(`${summary} (approximate, check the registrar's calendar)`)}`,
@@ -43,7 +43,7 @@ export function planToIcs(audit: DegreeAudit, scenario: PlanScenario, now: Date)
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//LedgerPath//Degree Plan//EN',
+    'PRODID:-//Leeway//Degree Plan//EN',
     'CALSCALE:GREGORIAN',
     ...planned.flatMap(({ term, courseIds }) =>
       event(

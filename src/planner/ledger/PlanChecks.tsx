@@ -60,7 +60,7 @@ function gradeChecks(audit: DegreeAudit, onAnswer: PlanChecksProps['onAnswer']):
       key: `unclear-${id}`,
       text: many
         ? `${id}${term}`
-        : `The audit has no grade LedgerPath can read for ${id}${term}. Did you pass it?`,
+        : `The audit has no grade Leeway can read for ${id}${term}. Did you pass it?`,
       actions: [
         { label: 'Passed', subject: id, run: () => onAnswer([id], true) },
         { label: 'Not passed', subject: id, run: () => onAnswer([id], false) },
@@ -70,7 +70,7 @@ function gradeChecks(audit: DegreeAudit, onAnswer: PlanChecksProps['onAnswer']):
   if (!many) return questions;
   const all: Check = {
     key: 'unclear-all',
-    text: `${open.length} courses have no grade LedgerPath can read. If you passed all of them, answer once.`,
+    text: `${open.length} courses have no grade Leeway can read. If you passed all of them, answer once.`,
     actions: [
       {
         label: 'Passed all',

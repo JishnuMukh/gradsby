@@ -3,7 +3,7 @@
 ## Data flow
 
 ```
- campus audit page                       LedgerPath popup
+ campus audit page                       Leeway popup
         |                                       |
         |   activeTab + scripting, on click     |
         |<--------------------------------------+

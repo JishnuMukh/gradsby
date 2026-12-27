@@ -230,7 +230,7 @@ describe('grades', () => {
   );
 
   it('says so when it leaves out a course with a grade it does not know', () => {
-    expect(graded('ZZ').warnings.join(' ')).toContain('CS 102 has no grade LedgerPath can read');
+    expect(graded('ZZ').warnings.join(' ')).toContain('CS 102 has no grade Leeway can read');
   });
 
   it.each(['RG', 'PREREG', 'IP', '--'])('reads %s as in progress until a term after', (grade) => {
@@ -300,7 +300,7 @@ describe('what a reader has to be told', () => {
         '<table><tr><td>CS 101</td><td>Intro</td><td>A</td><td>5</td><td>Winter 2026</td></tr></table>',
       ),
     );
-    expect(warnings.join(' ')).toContain('LedgerPath plans semesters');
+    expect(warnings.join(' ')).toContain('Leeway plans semesters');
   });
 
   it('never uses a name in a heading as the program', () => {

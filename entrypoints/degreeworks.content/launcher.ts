@@ -1,6 +1,6 @@
 import { LAUNCHER_CSS } from './style';
 
-export const HOST_ID = 'ledgerpath-launcher';
+export const HOST_ID = 'leeway-launcher';
 
 export interface Launcher {
   host: HTMLElement;
@@ -29,12 +29,12 @@ export function createLauncher(handlers: { onOpen(): void; onDismiss(): void }):
 
   const bar = element('div', 'bar');
   bar.setAttribute('role', 'group');
-  bar.setAttribute('aria-label', 'LedgerPath');
-  const open = element('button', 'open', 'Open in LedgerPath');
+  bar.setAttribute('aria-label', 'Leeway');
+  const open = element('button', 'open', 'Open in Leeway');
   open.type = 'button';
   const dismiss = element('button', 'dismiss', 'Hide');
   dismiss.type = 'button';
-  dismiss.setAttribute('aria-label', 'Hide the LedgerPath button on this page');
+  dismiss.setAttribute('aria-label', 'Hide the Leeway button on this page');
   const status = element('p', 'status');
   status.setAttribute('role', 'status');
 

@@ -1,6 +1,6 @@
 ---
 name: verify-extension
-description: Build LedgerPath and check that it works in a browser. Use before saying a feature or fix is done, or when the user asks to test, run or screenshot the extension.
+description: Build Leeway and check that it works in a browser. Use before saying a feature or fix is done, or when the user asks to test, run or screenshot the extension.
 ---
 
 # Verify the extension

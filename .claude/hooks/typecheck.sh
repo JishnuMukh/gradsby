@@ -18,7 +18,7 @@ list_sources() {
     -o -type f \( -name '*.ts' -o -name '*.tsx' -o -name tsconfig.json \) "$@" -print | sort
 }
 
-cache="node_modules/.cache/ledgerpath"
+cache="node_modules/.cache/leeway"
 stamp="$cache/typecheck.stamp"
 mkdir -p "$cache" || exit 0
 

@@ -46,7 +46,7 @@ Package:
 
 Listing:
 
-- [ ] Name is 75 characters or fewer. "LedgerPath for Degree Works" is 27
+- [ ] Name is 75 characters or fewer. "Leeway: Degree Planner for Degree Works" is 39
 - [ ] Summary is 132 characters or fewer. The current one is 127
 - [ ] Listing says it is not affiliated with Ellucian or any university, and uses no Ellucian or campus
       logo

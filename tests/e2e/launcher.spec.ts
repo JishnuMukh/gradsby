@@ -10,6 +10,13 @@ async function openCampusPage(context: BrowserContext, body: string): Promise<Pa
   await context.route(`${CAMPUS_ORIGIN}/**`, (route) =>
     route.fulfill({ contentType: 'text/html', body }),
   );
+  // Registration finishes after install. A page opened sooner never gets the button.
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  await expect
+    .poll(() =>
+      worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length),
+    )
+    .toBe(1);
   const page = await context.newPage();
   await page.goto(`${CAMPUS_ORIGIN}/worksheets/WEB31`);
   return page;
@@ -22,7 +29,7 @@ test('reads an audit page and opens it in the planner without personal details',
 }) => {
   const campus = await openCampusPage(context, FIXTURE);
   const opened = context.waitForEvent('page');
-  await campus.getByRole('button', { name: 'Open in LedgerPath' }).click();
+  await campus.getByRole('button', { name: 'Open in Leeway' }).click();
   const planner = await opened;
   await expect(planner).toHaveURL(`chrome-extension://${extensionId}/planner.html`);
   await expect(planner.getByRole('radio', { name: /Standard/ })).toBeChecked();
@@ -100,7 +107,7 @@ test('asks about a grade it cannot read, and remembers the answer after another 
      <p>Still needed:</p><p>1 Class in CS 301</p></main>`,
   );
   const opened = context.waitForEvent('page');
-  await campus.getByRole('button', { name: 'Open in LedgerPath' }).click();
+  await campus.getByRole('button', { name: 'Open in Leeway' }).click();
   const planner = await opened;
   await expect(planner).toHaveURL(`chrome-extension://${extensionId}/planner.html`);
   await expect(planner.getByText('for STAT 200 in Fall 2024. Did you pass it?')).toBeVisible();
@@ -110,7 +117,7 @@ test('asks about a grade it cannot read, and remembers the answer after another 
   await expect(planner.getByRole('region', { name: 'Last change' })).toBeFocused();
 
   await campus.bringToFront();
-  await campus.getByRole('button', { name: 'Open in LedgerPath' }).click();
+  await campus.getByRole('button', { name: 'Open in Leeway' }).click();
   await expect(planner.getByRole('radio', { name: /Standard/ })).toBeChecked();
   await expect(planner.getByText('Did you pass it?')).toHaveCount(0);
   await expect(planner.getByRole('banner')).toContainText('93 earned');
@@ -119,7 +126,7 @@ test('asks about a grade it cannot read, and remembers the answer after another 
 test('stays off campus pages that are not audits', async ({ context }) => {
   const page = await openCampusPage(context, '<main><h1>Library hours</h1></main>');
   await page.waitForTimeout(1000);
-  await expect(page.locator('#ledgerpath-launcher')).toHaveCount(0);
+  await expect(page.locator('#leeway-launcher')).toHaveCount(0);
 });
 
 test('popup shows the empty state and opens the sample', async ({

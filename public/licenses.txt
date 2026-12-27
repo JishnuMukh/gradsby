@@ -1,4 +1,4 @@
-LedgerPath for Degree Works includes these open source packages.
+Leeway for Degree Works includes these open source packages.
 
 ------------------------------------------------------------------------
 

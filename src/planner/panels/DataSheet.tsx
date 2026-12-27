@@ -47,7 +47,7 @@ export function DataSheet(props: DataSheetProps) {
       label: SCENARIO_NAMES[scenario.id],
       cost,
     }));
-    download('ledgerpath-costs.csv', 'text/csv', costsToCsv(rows));
+    download('leeway-costs.csv', 'text/csv', costsToCsv(rows));
   }
 
   return (
@@ -56,11 +56,7 @@ export function DataSheet(props: DataSheetProps) {
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={() =>
-              download(
-                'ledgerpath.json',
-                'application/json',
-                serializeWorkspace(toWorkspace(state)),
-              )
+              download('leeway.json', 'application/json', serializeWorkspace(toWorkspace(state)))
             }
           >
             Save plan
@@ -69,7 +65,7 @@ export function DataSheet(props: DataSheetProps) {
           <Button
             onClick={() =>
               download(
-                'ledgerpath.ics',
+                'leeway.ics',
                 'text/calendar',
                 planToIcs(state.audit, view.active.scenario, new Date()),
               )

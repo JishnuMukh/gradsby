@@ -161,7 +161,7 @@ function LauncherToggle({
       if (done) setOn(next);
       else if (!next) setFailed(true);
     } catch (error) {
-      console.error('LedgerPath could not change site access', error);
+      console.error('Leeway could not change site access', error);
       setFailed(true);
     }
   }
@@ -173,7 +173,7 @@ function LauncherToggle({
         onChange={(next) => void change(next)}
         label={
           <>
-            Always show the LedgerPath button on{' '}
+            Always show the Leeway button on{' '}
             <span className="figure block break-all">{edu.host}</span>
           </>
         }

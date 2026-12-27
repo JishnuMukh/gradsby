@@ -11,7 +11,7 @@ export const CAMPUS_ORIGIN = 'https://degreeworks.example.edu';
  * to one made-up campus. The shipped manifest is untouched.
  */
 function testBuild(): string {
-  const directory = mkdtempSync(path.join(tmpdir(), 'ledgerpath-e2e-'));
+  const directory = mkdtempSync(path.join(tmpdir(), 'leeway-e2e-'));
   cpSync(BUILD, directory, { recursive: true });
   const file = path.join(directory, 'manifest.json');
   const manifest: object = JSON.parse(readFileSync(file, 'utf8'));
@@ -57,7 +57,7 @@ export const test = base.extend<ExtensionFixtures>({
   planner: async ({ context, extensionId, problems }, use) => {
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/planner.html?source=sample`);
-    await page.getByRole('heading', { name: 'LedgerPath' }).waitFor();
+    await page.getByRole('heading', { name: 'Leeway' }).waitFor();
     await use(page);
     if (problems.length > 0) throw new Error(`Console problems:\n${problems.join('\n')}`);
   },

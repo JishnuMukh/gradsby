@@ -108,7 +108,7 @@ export function stateFromWorkspace(workspace: Workspace): PlannerState {
 
 export function toWorkspace(state: PlannerState): Workspace {
   return {
-    format: 'ledgerpath-workspace',
+    format: 'leeway-workspace',
     version: 1,
     audit: state.audit,
     tuition: state.tuition,

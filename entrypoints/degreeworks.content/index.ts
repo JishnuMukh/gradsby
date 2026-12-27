@@ -19,7 +19,7 @@ async function readAndSave(): Promise<ReadAuditReply> {
   try {
     await auditItem.setValue(carryOverEdits(await readValid.audit(), result.audit));
   } catch (error) {
-    console.error('LedgerPath could not save the audit', error);
+    console.error('Leeway could not save the audit', error);
     return {
       ok: false,
       errors: ['The audit was read but could not be saved. Reload the page and try again.'],
@@ -39,8 +39,8 @@ async function openFromPage(launcher: Launcher): Promise<void> {
     }
     await browser.runtime.sendMessage({ type: 'open-planner' } satisfies Message);
   } catch (error) {
-    console.error('LedgerPath could not open the planner', error);
-    launcher.showStatus('LedgerPath was updated. Reload this page, then try again.');
+    console.error('Leeway could not open the planner', error);
+    launcher.showStatus('Leeway was updated. Reload this page, then try again.');
   } finally {
     launcher.setBusy(false);
   }

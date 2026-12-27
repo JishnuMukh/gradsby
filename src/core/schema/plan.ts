@@ -41,7 +41,7 @@ export type PlanScenario = z.infer<typeof PlanScenarioSchema>;
 
 /** Everything a user can export and restore. */
 export const WorkspaceSchema = z.object({
-  format: z.literal('ledgerpath-workspace'),
+  format: z.literal('leeway-workspace'),
   version: z.literal(1),
   audit: DegreeAuditSchema,
   tuition: TuitionProfileSchema,
