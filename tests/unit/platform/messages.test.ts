@@ -4,8 +4,11 @@ import { isOwnSender, parseMessage, ReadAuditReplySchema } from '../../../src/pl
 
 describe('messages', () => {
   it('accepts known messages only', () => {
-    expect(parseMessage({ type: 'open-planner' })).toEqual({ type: 'open-planner' });
-    for (const bad of [null, 'open-planner', {}, { type: 'x' }, { type: 'read-audit', url: 'x' }]) {
+    for (const good of [{ type: 'open-planner' }, { type: 'read-audit', replace: false }]) {
+      expect(parseMessage(good)).toEqual(good);
+    }
+    const extra = { type: 'read-audit', replace: false, url: 'x' };
+    for (const bad of [null, 'open-planner', {}, { type: 'x' }, { type: 'read-audit' }, extra]) {
       expect(parseMessage(bad)).toBeNull();
     }
   });
@@ -17,7 +20,10 @@ describe('messages', () => {
   });
 
   it('requires a reason with a failed read', () => {
-    expect(ReadAuditReplySchema.safeParse({ ok: false, errors: [] }).success).toBe(false);
+    const failed = (errors: string[]) =>
+      ReadAuditReplySchema.safeParse({ status: 'failed', errors });
+    expect(failed([]).success).toBe(false);
+    expect(failed(['No audit here.']).success).toBe(true);
   });
 });
 

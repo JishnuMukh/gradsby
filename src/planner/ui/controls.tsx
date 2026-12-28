@@ -3,10 +3,10 @@ import { type ComponentProps, type ReactNode, useEffect, useId, useState } from 
 const BUTTON =
   'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-45';
 const VARIANT = {
-  primary: 'border-ink bg-ink text-paper enabled:hover:opacity-85',
-  plain: 'border-rule-strong bg-sheet text-ink enabled:hover:bg-well',
-  quiet: 'border-transparent bg-transparent text-ink enabled:hover:bg-well',
-  danger: 'border-stop bg-sheet text-stop enabled:hover:bg-stop-wash',
+  primary: 'border-ink bg-ink text-paper enabled:hover:opacity-85 enabled:active:opacity-70',
+  plain: 'border-rule-strong bg-sheet text-ink enabled:hover:bg-well enabled:active:bg-rule',
+  quiet: 'border-transparent bg-transparent text-ink enabled:hover:bg-well enabled:active:bg-rule',
+  danger: 'border-stop bg-sheet text-stop enabled:hover:bg-stop-wash enabled:active:border-ink',
 } as const;
 
 interface ButtonProps extends ComponentProps<'button'> {

@@ -86,6 +86,10 @@ A new read does not erase a student's work. `carryOverEdits` keeps added, correc
 added prerequisites and a chosen start term. `refitPlan` then fits the custom plan to the new audit.
 Reader warnings are stored in `audit.notes`, so they show however the planner is opened.
 
+A read that would replace a different plan (pasted courses, another degree or another school) saves
+nothing until the student agrees. `replacesOtherWork` decides, for both the popup and the page button.
+The page button also ignores clicks made by scripts, because the campus page can reach it.
+
 Preset plans are never stored. They are rebuilt from the audit.
 
 ## Messages
@@ -94,7 +98,7 @@ Defined in `src/platform/messages.ts`. The audit itself travels through storage,
 
 | Message | From, to | Reply |
 | --- | --- | --- |
-| `read-audit` | Popup to content script | `{ ok: true, warnings }` or `{ ok: false, errors }` |
+| `read-audit`, with `replace` | Popup to content script | `{ status }`: `saved` with `warnings`, `failed` with `errors`, or `replaces` |
 | `open-planner` | Content script to background | `{ opened }` |
 | `launcher-status` | Content script to background | `{ enabled }`: is the button allowed on this site |
 

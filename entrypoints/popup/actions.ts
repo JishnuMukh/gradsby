@@ -9,19 +9,20 @@ import { reloadOpenPlanner } from '../../src/platform/planner-tab';
 import { readValid, wipeLocalData } from '../../src/platform/storage';
 
 /** The content script parses in the page, so the page's text never reaches the popup. */
-export async function readAudit(tabId: number): Promise<ReadAuditReply> {
+export async function readAudit(tabId: number, replace: boolean): Promise<ReadAuditReply> {
   try {
     await injectReader(tabId);
     const reply: unknown = await browser.tabs.sendMessage(tabId, {
       type: 'read-audit',
+      replace,
     } satisfies Message);
     const parsed = ReadAuditReplySchema.parse(reply);
-    if (parsed.ok) await reloadOpenPlanner();
+    if (parsed.status === 'saved') await reloadOpenPlanner();
     return parsed;
   } catch (error) {
     console.error('Leeway could not read the page', error);
     return {
-      ok: false,
+      status: 'failed',
       errors: ['Chrome did not allow reading this page. Reload it, then try again.'],
     };
   }

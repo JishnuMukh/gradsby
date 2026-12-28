@@ -4,34 +4,12 @@ import { parsePastedCourses } from '../../core/parser';
 import type { DegreeAudit } from '../../core/schema';
 import { initialState, type PlannerState, stateFromWorkspace } from '../state';
 import { Button, NumberField } from '../ui/controls';
+import { ReplaceCheck } from '../ui/ReplaceCheck';
 
 interface ImportFormProps<T> {
   /** Names the saved audit this would replace, or null when nothing is saved. */
   replaces: string | null;
   onOpen: (opened: T) => void;
-}
-
-interface ReplaceCheckProps {
-  name: string;
-  note: string;
-  onReplace: () => void;
-  onKeep: () => void;
-}
-
-function ReplaceCheck({ name, note, onReplace, onKeep }: ReplaceCheckProps) {
-  return (
-    <div role="alert" className="mt-2 border border-warn bg-warn-wash px-3 py-2">
-      <p>
-        This replaces the courses and plan you have saved ({name}). {note}
-      </p>
-      <div className="mt-2 flex gap-2">
-        <Button variant="primary" onClick={onReplace}>
-          Replace it
-        </Button>
-        <Button onClick={onKeep}>Keep it</Button>
-      </div>
-    </div>
-  );
 }
 
 const PASTE_EXAMPLE = `CS 101 | Intro to Programming | 4

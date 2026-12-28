@@ -29,7 +29,10 @@ function SampleComparison() {
     return { state: sample, view: derivePlanner(sample) };
   }, []);
   return (
-    <section aria-labelledby="sample-title" className="border-rule-strong border-t pt-4">
+    <section
+      aria-labelledby="sample-title"
+      className="self-start border border-rule-strong bg-sheet p-5"
+    >
       <h2 id="sample-title" className="font-bold font-display text-[15px]">
         One sample student, four ways to finish
       </h2>

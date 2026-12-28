@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { DegreeAudit } from '../../src/core/schema';
+import { auditName, type DegreeAudit } from '../../src/core/schema';
 import { useAppliedTheme } from '../../src/planner/theme';
 import { Button, CheckField } from '../../src/planner/ui/controls';
+import { ReplaceCheck } from '../../src/planner/ui/ReplaceCheck';
 import { Wordmark } from '../../src/planner/ui/Wordmark';
 import type { ReadAuditReply } from '../../src/platform/messages';
 import { openPlanner, type PlannerQuery } from '../../src/platform/planner-tab';
@@ -18,6 +19,12 @@ interface AppProps {
 
 type Primary = 'read' | 'open' | 'sample';
 
+const STEPS = [
+  'Sign in to Degree Works and open your audit.',
+  'Click the Leeway icon on that page.',
+  'Choose Read this audit.',
+];
+
 export function App({ initialAudit, page, theme }: AppProps) {
   useAppliedTheme(theme);
   const [audit, setAudit] = useState(initialAudit);
@@ -25,7 +32,8 @@ export function App({ initialAudit, page, theme }: AppProps) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
-  const justRead = reply?.ok === true;
+  const justRead = reply?.status === 'saved';
+  const asking = reply?.status === 'replaces';
   const primary: Primary =
     page && !justRead && (page.looksLikeAudit || (page.edu && !audit))
       ? 'read'
@@ -33,10 +41,10 @@ export function App({ initialAudit, page, theme }: AppProps) {
         ? 'open'
         : 'sample';
 
-  async function read(tabId: number) {
+  async function read(tabId: number, replace = false) {
     setBusy(true);
     setNotice('');
-    setReply(await readAudit(tabId));
+    setReply(await readAudit(tabId, replace));
     setAudit(await readValid.audit());
     setBusy(false);
   }
@@ -63,21 +71,29 @@ export function App({ initialAudit, page, theme }: AppProps) {
   const actions = available.sort((a, b) => Number(b.name === primary) - Number(a.name === primary));
 
   return (
-    <main className="w-[340px] p-4">
-      <Wordmark />
-      <div className="mt-3">
+    <main className="w-[340px] px-4 pb-4">
+      <header className="-mx-4 border-rule border-b px-4 py-3">
+        <Wordmark />
+      </header>
+      <div className="mt-4">
         {audit ? (
           <AuditSummary audit={audit} />
         ) : (
-          <p>
-            See what each graduation date costs. Open your audit in Degree Works, then read it here.
-          </p>
+          <Welcome onAudit={page?.looksLikeAudit === true} />
         )}
       </div>
 
       <div aria-live="polite">{reply ? <ReadResult reply={reply} /> : null}</div>
+      {asking && audit && page ? (
+        <ReplaceCheck
+          name={auditName(audit)}
+          note="Your prices and aid settings stay."
+          onReplace={() => void read(page.tabId, true)}
+          onKeep={() => setReply(null)}
+        />
+      ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className={asking ? 'hidden' : 'mt-4 flex flex-wrap gap-2'}>
         {actions.map((action) => (
           <Button
             key={action.name}
@@ -110,15 +126,35 @@ export function App({ initialAudit, page, theme }: AppProps) {
         {notice}
       </p>
 
-      <footer className="mt-4 border-rule border-t pt-3 text-[12px] text-ink-2">
+      <footer className="mt-2 border-rule border-t pt-3 text-[12px] text-ink-2">
         Not affiliated with Ellucian or any university. Data stays on this device.
       </footer>
     </main>
   );
 }
 
+function Welcome({ onAudit }: { onAudit: boolean }) {
+  return (
+    <section>
+      <h2 className="text-balance font-bold font-display text-[20px] leading-tight tracking-tight">
+        See what each graduation date costs
+      </h2>
+      {onAudit ? (
+        <p className="mt-2">This page looks like a degree audit. Read it to start a plan.</p>
+      ) : (
+        <ol className="mt-3 list-decimal space-y-1 pl-5">
+          {STEPS.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 function ReadResult({ reply }: { reply: ReadAuditReply }) {
-  if (!reply.ok) {
+  if (reply.status === 'replaces') return null;
+  if (reply.status === 'failed') {
     return (
       <p className="mt-3 border border-stop bg-stop-wash p-2 text-stop">{reply.errors.join(' ')}</p>
     );
@@ -167,7 +203,7 @@ function LauncherToggle({
   }
 
   return (
-    <div className="mt-4 border-rule border-t pt-2">
+    <div className="mt-3 border-rule border-t pt-1">
       <CheckField
         checked={on}
         onChange={(next) => void change(next)}
@@ -196,7 +232,7 @@ function DataControls({
 }) {
   const [confirming, setConfirming] = useState(false);
   return (
-    <div className="mt-3 border-rule border-t pt-3">
+    <div className="mt-2 border-rule border-t pt-2">
       {confirming ? (
         <fieldset>
           <legend>Delete the saved audit, costs and plan from this device?</legend>
@@ -210,9 +246,13 @@ function DataControls({
           </div>
         </fieldset>
       ) : (
-        <div className="flex gap-2">
-          <Button onClick={() => void onExport()}>Export data</Button>
-          <Button onClick={() => setConfirming(true)}>Clear local data</Button>
+        <div className="-mx-3 flex justify-between">
+          <Button variant="quiet" onClick={() => void onExport()}>
+            Export data
+          </Button>
+          <Button variant="quiet" onClick={() => setConfirming(true)}>
+            Clear local data
+          </Button>
         </div>
       )}
     </div>

@@ -25,12 +25,16 @@ interface LedgerTableProps {
   rows: LedgerRow[];
   total?: LedgerRow;
   emphasized?: string;
+  /** The column a student reads first. */
+  keyColumn: string;
 }
 
-function LedgerTable({ caption, columns, rows, total, emphasized }: LedgerTableProps) {
+function LedgerTable({ caption, columns, rows, total, emphasized, keyColumn }: LedgerTableProps) {
   const [first, ...rest] = columns;
+  // Keeps text off the edge of the tinted row.
+  const inset = emphasized ? '[&_tr>:first-child]:pl-2 [&_tr>:last-child]:pr-2' : '';
   return (
-    <table className="w-full border-collapse text-[12px]">
+    <table className={`w-full border-collapse text-[12px] ${inset}`}>
       <caption className="sr-only">{caption}</caption>
       <thead>
         <tr className="border-rule-strong border-b text-ink-2">
@@ -38,7 +42,11 @@ function LedgerTable({ caption, columns, rows, total, emphasized }: LedgerTableP
             {first}
           </th>
           {rest.map((column) => (
-            <th key={column} scope="col" className="py-1.5 pl-2 text-right font-medium">
+            <th
+              key={column}
+              scope="col"
+              className={`py-1.5 pl-2 text-right font-medium ${column === keyColumn ? 'text-ink' : ''}`}
+            >
               {column}
             </th>
           ))}
@@ -54,7 +62,10 @@ function LedgerTable({ caption, columns, rows, total, emphasized }: LedgerTableP
               {row.label}
             </th>
             {row.cells.map((cell, index) => (
-              <td key={rest[index]} className="figure whitespace-nowrap py-1.5 pl-2 text-right">
+              <td
+                key={rest[index]}
+                className={`figure whitespace-nowrap py-1.5 pl-2 text-right ${rest[index] === keyColumn ? 'font-semibold' : ''}`}
+              >
                 {cell}
               </td>
             ))}
@@ -111,6 +122,7 @@ function TermLedger({ cost }: { cost: ScenarioCost }) {
   };
   return (
     <LedgerTable
+      keyColumn="You pay"
       caption="Cost of each term"
       columns={['Term', 'Cr', 'Tuition, fees', 'Living, books', 'Grants', 'You pay']}
       rows={rows}
@@ -133,6 +145,7 @@ function YearLedger({ cost }: { cost: ScenarioCost }) {
   }));
   return (
     <LedgerTable
+      keyColumn="You pay"
       caption="Cost and federal loan limit for each academic year"
       columns={['Year', 'Cr', 'Cost', 'Grants', 'You pay', 'Loan limit']}
       rows={rows}
@@ -185,6 +198,7 @@ export function PlansLedger({ scenarios, activeId, showEarnings }: PlansLedgerPr
   const columns = ['Plan', 'Finish', 'You pay', 'vs. standard'];
   return (
     <LedgerTable
+      keyColumn="You pay"
       caption="All plans compared with the standard plan"
       columns={showEarnings ? [...columns, 'Pay earned', 'After pay'] : columns}
       rows={rows}

@@ -34,6 +34,7 @@ button {
   cursor: pointer;
 }
 button:hover { text-decoration: underline; }
+button:active { opacity: 0.7; }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 button:disabled { cursor: progress; opacity: 0.6; }
 .dismiss { border-left: 1px solid var(--rule); color: var(--ink-2); }
@@ -45,4 +46,8 @@ button:disabled { cursor: progress; opacity: 0.6; }
   font-weight: 400;
 }
 .status:empty { display: none; }
+.choice { display: flex; flex-basis: 100%; gap: 8px; padding: 0 12px 12px; }
+.choice[hidden] { display: none; }
+.choice button { padding: 5px 12px; border: 1px solid var(--rule); border-radius: 3px; }
+.choice .replace { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 `;

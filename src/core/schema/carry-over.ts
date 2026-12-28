@@ -113,6 +113,19 @@ function repeatAnswers(previous: DegreeAudit, next: DegreeAudit): DegreeAudit {
 }
 
 /**
+ * True when saving `latest` would drop a plan for something else: pasted courses, another degree or
+ * another school. A newer read of the same degree keeps the student's work, so it is not a replacement.
+ */
+export function replacesOtherWork(saved: DegreeAudit | null, latest: DegreeAudit): boolean {
+  if (!saved || saved.source === 'sample') return false;
+  return (
+    saved.source !== latest.source ||
+    saved.program !== latest.program ||
+    saved.schoolName !== latest.schoolName
+  );
+}
+
+/**
  * Keeps what a student added or corrected when a newer audit replaces a saved one. Degree Works does
  * not hold this information, so a fresh read would otherwise erase it.
  */
