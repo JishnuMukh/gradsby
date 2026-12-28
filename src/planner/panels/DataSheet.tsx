@@ -93,7 +93,7 @@ export function DataSheet(props: DataSheetProps) {
           name, student ID and GPA are not saved.
         </p>
         {confirming ? (
-          <div className="mt-3 border border-stop bg-stop-wash p-3">
+          <div className="mt-3 rounded-md bg-stop-wash p-4">
             <p>Delete the saved audit, plan, rates and settings? This cannot be undone.</p>
             <div className="mt-2 flex gap-2">
               <Button variant="danger" onClick={() => void onWipe()}>

@@ -10,8 +10,8 @@ interface NothingLeftProps {
 export function NothingLeft({ audit, onAddElectives }: NothingLeftProps) {
   const missing = unlistedCredits(audit);
   return (
-    <section aria-labelledby="nothing-left" className="max-w-[60ch] flex-1 px-6 py-12">
-      <h2 id="nothing-left" className="font-bold font-display text-[22px]">
+    <section aria-labelledby="nothing-left" className="panel m-auto max-w-[60ch] px-10 py-9">
+      <h2 id="nothing-left" className="font-bold font-display text-[30px] tracking-tight">
         No courses left to plan
       </h2>
       {missing > 0 ? (

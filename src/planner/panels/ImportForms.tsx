@@ -19,7 +19,7 @@ MATH 220 | Linear Algebra | 3`;
 function ErrorList({ errors }: { errors: string[] }) {
   if (errors.length === 0) return null;
   return (
-    <ul role="alert" className="mt-2 border border-stop bg-stop-wash px-3 py-2">
+    <ul role="alert" className="mt-2 rounded-md bg-stop-wash px-4 py-3">
       {errors.slice(0, 6).map((error) => (
         <li key={error}>{error}</li>
       ))}
@@ -27,7 +27,11 @@ function ErrorList({ errors }: { errors: string[] }) {
   );
 }
 
-export function ImportFile({ replaces, onOpen }: ImportFormProps<PlannerState>) {
+interface ImportFileProps extends ImportFormProps<PlannerState> {
+  className?: string;
+}
+
+export function ImportFile({ replaces, onOpen, className = 'h-9 px-3.5' }: ImportFileProps) {
   const id = useId();
   const [errors, setErrors] = useState<string[]>([]);
   const [waiting, setWaiting] = useState<PlannerState | null>(null);
@@ -57,7 +61,7 @@ export function ImportFile({ replaces, onOpen }: ImportFormProps<PlannerState>) 
     <div>
       <label
         htmlFor={id}
-        className="inline-flex h-8 cursor-pointer items-center rounded-md border border-rule-strong bg-sheet px-3 font-medium hover:bg-well has-focus-visible:outline-2 has-focus-visible:outline-ink"
+        className={`inline-flex cursor-pointer items-center rounded-md border border-rule-strong bg-sheet font-semibold text-ink hover:bg-well has-focus-visible:outline-3 has-focus-visible:outline-(--ring) has-focus-visible:outline-offset-2 ${className}`}
       >
         Open saved plan
         <input

@@ -19,21 +19,31 @@ export function buildEdges(
     const pair = `${edge.from}>${edge.to}`;
     const isBlocked = blocked.has(pair);
     const isCritical = critical.has(pair);
-    const color = isBlocked ? 'var(--stop)' : isCritical ? 'var(--ink)' : 'var(--rule-strong)';
+    const color = isBlocked ? 'var(--foam-stop)' : isCritical ? 'var(--foam)' : 'var(--foam-2)';
     const faded = related !== null && !(related.has(edge.from) && related.has(edge.to));
     return {
       id: `${pair}:${edge.kind}`,
       source: edge.from,
       target: edge.to,
       label: isBlocked ? 'Out of order' : undefined,
+      // Above the cards, which would otherwise cover the words.
+      zIndex: isBlocked ? 10 : 0,
       labelStyle: { fill: 'var(--stop)', fontSize: 11, fontWeight: 600 },
-      labelBgStyle: { fill: 'var(--paper)' },
-      markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
+      labelBgStyle: { fill: 'var(--sheet)' },
+      labelBgPadding: [6, 4],
+      labelBgBorderRadius: 6,
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color,
+        width: 12,
+        height: 12,
+        markerUnits: 'userSpaceOnUse',
+      },
       style: {
         stroke: color,
-        strokeWidth: isBlocked || isCritical ? 2 : 1,
+        strokeWidth: isBlocked ? 2.5 : isCritical ? 3.5 : 1.25,
         strokeDasharray: isBlocked ? '6 4' : edge.kind === 'coreq' ? '2 3' : undefined,
-        opacity: faded ? 0.12 : 1,
+        opacity: faded ? 0.15 : 1,
       },
     };
   });

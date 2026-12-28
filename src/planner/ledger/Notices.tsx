@@ -20,8 +20,8 @@ function IssueList(props: Omit<NoticesProps, 'notices'>) {
   ];
   if (messages.length === 0) return null;
   return (
-    <section aria-label="Schedule problems" className="border border-stop bg-stop-wash px-3 py-2.5">
-      <h3 className="font-bold font-display text-[13px] text-stop">Fix before you register</h3>
+    <section aria-label="Schedule problems" className="rounded-md bg-stop-wash px-4 py-3">
+      <h3 className="font-bold font-display text-[15px] text-stop">Fix before you register</h3>
       <ul className="mt-1 space-y-1">
         {[...new Set(messages)].map((message) => (
           <li key={message}>{message}</li>
@@ -43,11 +43,8 @@ function IssueList(props: Omit<NoticesProps, 'notices'>) {
 function AidList({ notices }: { notices: AidNotice[] }) {
   if (notices.length === 0) return null;
   return (
-    <section
-      aria-label="Financial aid effects"
-      className="border border-warn bg-warn-wash px-3 py-2.5"
-    >
-      <h3 className="font-bold font-display text-[13px] text-warn">Financial aid effects</h3>
+    <section aria-label="Financial aid effects" className="rounded-md bg-warn-wash px-4 py-3">
+      <h3 className="font-bold font-display text-[15px] text-warn">Financial aid effects</h3>
       <ul className="mt-1 space-y-1.5">
         {groupNotices(notices).map((group) => (
           <li key={group.kind}>

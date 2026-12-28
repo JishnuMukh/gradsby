@@ -10,7 +10,7 @@ interface ReplaceCheckProps {
 
 export function ReplaceCheck({ name, note, onReplace, onKeep }: ReplaceCheckProps) {
   return (
-    <div role="alert" className="mt-2 border border-warn bg-warn-wash px-3 py-2">
+    <div role="alert" className="mt-2 rounded-md bg-warn-wash px-4 py-3">
       <p>
         This replaces the courses and plan you have saved ({name}). {note}
       </p>

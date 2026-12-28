@@ -146,6 +146,8 @@ test('all sheets open, and text meets WCAG AA contrast in both themes', async ({
   for (const theme of ['light', 'dark']) {
     await planner.evaluate((value) => {
       document.documentElement.dataset.theme = value;
+      // Colours fade between themes. Measuring halfway would report a mix nobody reads.
+      return Promise.all(document.getAnimations().map((fade) => fade.finished)).then((fades) => fades.length);
     }, theme);
     expect(await lowContrastText(planner), `${theme} theme`).toEqual([]);
   }

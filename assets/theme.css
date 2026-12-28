@@ -1,43 +1,70 @@
 @import "@fontsource-variable/schibsted-grotesk/wght.css";
 @import "@fontsource-variable/public-sans/wght.css";
-@import "@fontsource-variable/spline-sans-mono/wght.css";
 @import "tailwindcss" source(none);
 @source "../entrypoints";
 @source "../src";
 
 :root {
   color-scheme: light;
-  --paper: #f7f6f2;
-  --sheet: #fdfcfa;
-  --well: #eeece5;
-  --ink: #16191d;
-  --ink-2: #535a63;
-  --rule: #dcdad2;
-  --rule-strong: #8a8a82;
-  --gain: #0e6245;
-  --gain-wash: #e3eee7;
-  --warn: #8a4e05;
-  --warn-wash: #f7ead5;
-  --stop: #b42318;
-  --stop-wash: #f9e4e0;
+  --paper: #ffffff;
+  --sheet: #ffffff;
+  --well: #e8f2f5;
+  --ink: #0a2f4a;
+  --ink-2: #456177;
+  --rule: #d3e1e7;
+  --rule-strong: #7593a4;
+  --accent: #ff6f43;
+  --accent-ink: #2e0f03;
+  --gain: #066a50;
+  --gain-wash: #dcf3ea;
+  --warn: #855000;
+  --warn-wash: #fff0c9;
+  --stop: #b0202c;
+  --stop-wash: #fde5e4;
+  /* Text and fills that sit straight on the scene. The deck keeps text readable over sand or surf. */
+  --foam: #ffffff;
+  --foam-2: #dcecf4;
+  --foam-gain: #a4f2d3;
+  --foam-warn: #ffdc9b;
+  --foam-stop: #ffc9c2;
+  --sea: #0d5785;
+  --deck: rgb(5 54 92 / 0.64);
+  --deck-strong: rgb(5 56 95 / 0.8);
+  --lift: rgb(3 32 56 / 0.5);
+  --ring: var(--ink);
+  --scene-start: url("/scene/start-day.webp");
+  --scene-planner: url("/scene/planner-day.webp");
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #111315;
-  --sheet: #181b1e;
-  --well: #202429;
-  --ink: #ecedef;
-  --ink-2: #a5acb5;
-  --rule: #2a2e35;
-  --rule-strong: #6c747e;
-  --gain: #5fc59a;
-  --gain-wash: #14291f;
-  --warn: #e2a951;
-  --warn-wash: #2d2313;
-  --stop: #f58a7e;
-  --stop-wash: #331916;
+  --paper: #286180;
+  --sheet: #286180;
+  --well: #316b88;
+  --ink: #ffffff;
+  --ink-2: #e0eef4;
+  --rule: #4a83a0;
+  --rule-strong: #a5c8d8;
+  --accent: #ff9365;
+  --accent-ink: #2e0f03;
+  --gain: #a8f5d5;
+  --gain-wash: #24705f;
+  --warn: #ffe0a3;
+  --warn-wash: #7a5631;
+  --stop: #ffd2ca;
+  --stop-wash: #7a4454;
+  --sea: #1c5b7a;
+  --deck: rgb(8 56 82 / 0.6);
+  --deck-strong: rgb(9 58 86 / 0.84);
+  --lift: rgb(2 22 38 / 0.6);
+  --scene-start: url("/scene/start-dusk.webp");
+  --scene-planner: url("/scene/planner-dusk.webp");
 }
+
+/* Wide enough, and close enough to the picture's own shape, to draw the routes on it. */
+@custom-variant chart (
+  @media (min-width: 1160px) and (min-aspect-ratio: 31 / 20) and (max-aspect-ratio: 41 / 20)
+);
 
 @theme inline {
   --color-paper: var(--paper);
@@ -47,6 +74,16 @@
   --color-ink-2: var(--ink-2);
   --color-rule: var(--rule);
   --color-rule-strong: var(--rule-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-foam: var(--foam);
+  --color-foam-2: var(--foam-2);
+  --color-foam-gain: var(--foam-gain);
+  --color-foam-warn: var(--foam-warn);
+  --color-foam-stop: var(--foam-stop);
+  --color-sea: var(--sea);
+  --color-deck: var(--deck);
+  --color-deck-strong: var(--deck-strong);
   --color-gain: var(--gain);
   --color-gain-wash: var(--gain-wash);
   --color-warn: var(--warn);
@@ -55,11 +92,14 @@
   --color-stop-wash: var(--stop-wash);
   --font-display: "Schibsted Grotesk Variable", "Avenir Next", sans-serif;
   --font-sans: "Public Sans Variable", "Avenir Next", sans-serif;
-  --font-mono: "Spline Sans Mono Variable", ui-monospace, monospace;
   /* Below this the map and the cost table no longer fit side by side. */
   --breakpoint-wide: 1100px;
-  --radius-sm: 2px;
-  --radius-md: 3px;
+  --breakpoint-roomy: 1360px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-float: 0 10px 24px -12px var(--lift);
+  --shadow-panel: 0 28px 56px -28px var(--lift);
 }
 
 @layer base {
@@ -79,14 +119,28 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 3px solid var(--ring);
     outline-offset: 2px;
   }
 }
 
 @utility figure {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Everything placed straight on the picture: white text, and a white focus ring that shows on it. */
+@utility on-scene {
+  --ring: var(--foam);
+  color: var(--foam);
+}
+
+/* A solid panel over the picture goes back to the normal ink and ring. */
+@utility panel {
+  --ring: var(--ink);
+  border-radius: var(--radius-lg);
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: var(--shadow-panel);
 }
 
 @media (prefers-reduced-motion: reduce) {

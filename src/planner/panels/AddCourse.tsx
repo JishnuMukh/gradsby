@@ -9,7 +9,7 @@ interface AddCourseProps {
   onClose: () => void;
 }
 
-const INPUT = 'mt-1 h-8 w-full rounded-md border border-rule-strong bg-sheet px-2';
+const INPUT = 'mt-1 h-9 w-full rounded-md border border-rule-strong bg-sheet px-2';
 
 export function AddCourse({ audit, onAdd, onClose }: AddCourseProps) {
   const id = useId();
@@ -32,7 +32,7 @@ export function AddCourse({ audit, onAdd, onClose }: AddCourseProps) {
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className="border-rule-strong border-b pb-4"
+      className="border-rule border-b pb-5"
       onKeyDown={(event) => {
         if (event.key === 'Escape') onClose();
       }}

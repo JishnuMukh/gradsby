@@ -9,23 +9,38 @@
   --xy-attribution-background-color: transparent;
 }
 
+.react-flow__attribution,
+.react-flow__attribution a {
+  color: var(--foam-2);
+}
+
+.react-flow__attribution {
+  left: 20px;
+  border-radius: 6px;
+  background: var(--deck-strong);
+  padding: 1px 6px;
+}
+
 .react-flow__controls {
-  border: 1px solid var(--rule-strong);
-  box-shadow: none;
+  background: var(--sheet);
+  color: var(--ink);
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: var(--shadow-float);
 }
 
 .react-flow__node:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 3px solid var(--foam);
   outline-offset: 3px;
-  border-radius: 3px;
+  border-radius: 10px;
 }
 
 .react-flow__handle {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   min-width: 0;
-  border: 1px solid var(--ink);
-  background: var(--sheet);
+  border: 2px solid var(--sheet);
+  background: var(--accent);
   opacity: 0;
 }
 
@@ -33,4 +48,17 @@
 .react-flow__handle.connecting,
 .react-flow__handle.valid {
   opacity: 1;
+}
+
+/* Routes on the start page draw themselves once, from today to the shore. */
+@keyframes sail {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
 }

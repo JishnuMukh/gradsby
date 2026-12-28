@@ -36,7 +36,7 @@ function ScholarshipEditor({ scholarship, onChange, onRemove }: ScholarshipEdito
         <input
           id={nameId}
           maxLength={120}
-          className="h-8 min-w-0 flex-1 rounded-md border border-rule-strong bg-sheet px-2"
+          className="h-9 min-w-0 flex-1 rounded-md border border-rule-strong bg-sheet px-2"
           value={scholarship.name}
           onChange={(event) => onChange({ ...scholarship, name: event.target.value })}
         />
@@ -148,7 +148,7 @@ export function AidSheet({ open, aid, creditsEarned, onChange, onClose }: AidShe
             <label htmlFor={basisId}>Yearly limits for</label>
             <select
               id={basisId}
-              className="mt-1 h-8 w-full rounded-md border border-rule-strong bg-sheet px-1.5"
+              className="mt-1 h-9 w-full rounded-md border border-rule-strong bg-sheet px-2"
               value={basis}
               onChange={(event) => {
                 const next = LOAN_BASES.find((option) => option.value === event.target.value);

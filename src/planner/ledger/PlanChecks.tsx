@@ -230,8 +230,8 @@ export function PlanChecks(props: PlanChecksProps) {
   ];
   if (checks.length === 0) return null;
   return (
-    <section aria-label="Missing information" className="border border-rule-strong px-3 py-2.5">
-      <h2 className="font-bold font-display text-[13px]">Check before you rely on this plan</h2>
+    <section aria-label="Missing information" className="rounded-md bg-well px-4 py-3">
+      <h2 className="font-bold font-display text-[15px]">Check before you rely on this plan</h2>
       <ul className="mt-1 space-y-2">
         {checks.map((check) => (
           <CheckRow key={check.key} check={check} />
