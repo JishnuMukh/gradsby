@@ -14,7 +14,8 @@ A checked box means someone verified it in this repo. Leave everything else unch
 - [ ] Export and restore a workspace
 - [ ] Delete all saved data from the planner
 - [ ] `npm run verify` and `npm run test:e2e` pass
-- [ ] Parser checked against one real audit, by its owner, on their own machine
+- [x] Parser checked against the layout of one real audit page
+- [ ] Installed extension run on a real page
 
 ## v1.1
 

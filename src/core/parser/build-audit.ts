@@ -14,6 +14,20 @@ export function sumCredits(courses: Iterable<Course>, ...statuses: CourseStatus[
   return Math.round(total * 100) / 100;
 }
 
+export function creditTotal(
+  notes: readonly string[],
+  word: 'required' | 'applied',
+): number | undefined {
+  const text = notes.join(' ');
+  const labelled = new RegExp(
+    `\\b(?:credits|hours|units)\\s+${word}\\s*:?\\s*(\\d{1,3}(?:\\.\\d+)?)`,
+    'i',
+  );
+  const sentence = /\b(\d{1,3}(?:\.\d+)?)\s+(?:credits|hours|units)\s+(?:are|is)\s+required\b/i;
+  const match = labelled.exec(text) ?? (word === 'required' ? sentence.exec(text) : null);
+  return match ? Number(match[1]) : undefined;
+}
+
 type Draft = Omit<DegreeAudit, 'schemaVersion' | 'id' | 'startTerm' | 'createdAt' | 'notes'>;
 
 const MAX_NOTES = 60;

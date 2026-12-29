@@ -12,11 +12,19 @@ export interface NeededItem {
 }
 
 export type NeededReading =
-  | { kind: 'items'; items: NeededItem[]; assumedCredits: boolean }
+  | {
+      kind: 'items';
+      items: NeededItem[];
+      assumedCredits: boolean;
+      /** The text gave no amount, so the requirement's name did. */
+      amountFromLabel?: true;
+    }
   /** `See Major in Biology section` points at another block and adds nothing itself. */
   | { kind: 'reference' }
   /** A residency or course-level minimum, which other required courses normally meet. */
   | { kind: 'minimum'; text: string }
+  /** The degree's own total. The requirements listed below it are what fill it. */
+  | { kind: 'degree-total' }
   | { kind: 'unreadable' };
 
 const DEFAULT_CREDITS = 3;
@@ -33,6 +41,11 @@ const MORE =
   /\b(?:need(?:s|ed)?\s+(?:another\s+)?)?(\d{1,3}(?:\.\d+)?)\s+more\s+(class(?:es)?|courses?|credits?|hours?|units?)\b/i;
 const MINIMUM_WORDS =
   /\bresiden(?:t|ce|cy)\b|DWRESIDENT|\b(?:\d{3,4}|upper|lower)[\s-]*(?:division|level)\b/i;
+/** `Any 3 credit course` gives the size of each course, not how much is needed. */
+const EACH_COURSE = /\b\d{1,2}(?:\.\d+)?[\s-]+(?:credits?|hours?|units?)[\s-]+(?:class|course)/i;
+const TOTAL_STATED = /\b(\d{2,3})\s+(?:credits|hours|units)\s+(?:are|is)\s+required\b/i;
+/** Smaller totals belong to one requirement, such as 12 credits of free electives. */
+const SMALLEST_DEGREE = 30;
 const CHOOSE = /\bchoose\s+(?:from\s+)?(\d{1,2})\s+of\s+the\s+following\b/i;
 
 /** Splits 9 credits into 3 + 3 + 3 and 7 into 4 + 3, so each piece fits a term. */
@@ -92,8 +105,28 @@ function isMinimum(spec: CourseSpec): boolean {
 
 const isCredits = (unit: string): boolean => /^(?:credit|hour|unit)/i.test(unit);
 
+export interface NeedContext {
+  /** Required and applied credits printed for the block. */
+  required?: number | undefined;
+  applied?: number | undefined;
+  /** From a requirement named `General electives (21 credits)`. */
+  labelCredits?: number | undefined;
+}
+
+function isDegreeTotal(text: string, { required, applied }: NeedContext): boolean {
+  const more = MORE.exec(text);
+  if (!more || !isCredits(more[2] ?? '')) return false;
+  if (Number(TOTAL_STATED.exec(text)?.[1] ?? 0) >= SMALLEST_DEGREE) return true;
+  return (
+    required !== undefined &&
+    applied !== undefined &&
+    required >= SMALLEST_DEGREE &&
+    Math.abs(required - applied - Number(more[1])) < 0.01
+  );
+}
+
 /** Reads the text after "Still needed:", such as `3 Credits in COMP 5970 or 5130 or 4@`. */
-export function readStillNeeded(raw: string): NeededReading {
+export function readStillNeeded(raw: string, context: NeedContext = {}): NeededReading {
   const text = raw.replace(/^.*?still needed\s*:?\s*/i, '').trim();
   const clauses = [...text.matchAll(CLAUSE)].map((match) => ({
     amount: Number(match[1]),
@@ -137,10 +170,21 @@ export function readStillNeeded(raw: string): NeededReading {
   }
   if (/^see\b/i.test(text)) return { kind: 'reference' };
 
-  const spec: CourseSpec = { ...parseCourseSpec(findCodes(text).join(' or ')), joiner: 'or' };
+  const named = text.replace(/\bexcept\b.*$/i, '');
+  const spec: CourseSpec = { ...parseCourseSpec(findCodes(named).join(' or ')), joiner: 'or' };
   if (spec.options.length === 0 && MINIMUM_WORDS.test(text)) return { kind: 'minimum', text };
+  if (spec.options.length === 0 && isDegreeTotal(text, context)) return { kind: 'degree-total' };
   // "You have taken 90 credits and need 30 more credits" asks for 30.
   const bare = MORE.exec(text) ?? BARE.exec(text);
+  const amountMissing = !MORE.test(text) && (!bare || EACH_COURSE.test(text));
+  if (amountMissing && spec.options.length === 0 && context.labelCredits) {
+    return {
+      kind: 'items',
+      items: itemsFor(context.labelCredits, true, spec),
+      assumedCredits: false,
+      amountFromLabel: true,
+    };
+  }
   if (!bare && spec.options.length === 0) return { kind: 'unreadable' };
   const byCredits = isCredits(bare?.[2] ?? 'class');
   return {

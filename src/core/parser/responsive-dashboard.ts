@@ -1,5 +1,5 @@
 import { type Course, earnedCredits, requirementOf } from '../schema';
-import { finishAudit, sumCredits } from './build-audit';
+import { creditTotal, finishAudit, sumCredits } from './build-audit';
 import { normalizeCode } from './codes';
 import { CourseBook } from './course-book';
 import { DashboardReader } from './dashboard-reader';
@@ -7,17 +7,6 @@ import { createRedactor } from './redact';
 import { clean, textOf } from './text';
 import type { AuditAdapter, ParseResult } from './types';
 import { walkAudit } from './walk';
-
-function creditTotal(notes: readonly string[], word: 'required' | 'applied'): number | undefined {
-  const text = notes.join(' ');
-  const labelled = new RegExp(
-    `\\b(?:credits|hours|units)\\s+${word}\\s*:?\\s*(\\d{1,3}(?:\\.\\d+)?)`,
-    'i',
-  );
-  const sentence = /\b(\d{1,3}(?:\.\d+)?)\s+(?:credits|hours|units)\s+(?:are|is)\s+required\b/i;
-  const match = labelled.exec(text) ?? (word === 'required' ? sentence.exec(text) : null);
-  return match ? Number(match[1]) : undefined;
-}
 
 function schoolName(doc: Document): string {
   for (const image of doc.querySelectorAll('img[alt]')) {

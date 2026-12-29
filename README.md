@@ -7,21 +7,25 @@ It runs entirely in your browser. There is no account and no server.
 
 ## Status
 
-Version 0.1.0, not in the Chrome Web Store. The parser has been tested only on a synthetic audit so
-far. It may not read your school's page correctly. If it doesn't, you can paste a course
-list into the planner instead.
+Version 0.1.0, not in the Chrome Web Store. The parser has been checked against the layout of
+one real audit page, so it may not read your school's page correctly. If it doesn't, you can paste a
+course list into the planner instead.
 
 ## Install from source
 
-You need Node.js and Chrome.
+You need Git, Node.js, and Chrome or another Chromium browser such as Brave or Edge.
 
 ```
+git clone https://github.com/JishnuMukh/leeway.git
+cd leeway
 npm install
 npm run build
 ```
 
-1. Open `chrome://extensions` and turn on Developer mode.
-2. Choose Load unpacked and select `.output/chrome-mv3`.
+1. Open `chrome://extensions` in the browser where you sign in to your school, and turn on Developer
+   mode.
+2. Choose Load unpacked and select `.output/chrome-mv3`. The folder is hidden on a Mac. Press
+   Cmd+Shift+. in the file window to see it.
 
 ## Try it without a login
 

@@ -102,9 +102,19 @@ export function createLauncher(handlers: LauncherHandlers): Launcher {
   };
 }
 
+/** Some schools share the heading's line with print and menu icons, which the button would squeeze. */
+function headingRow(heading: Element): Element {
+  const parent = heading.parentElement;
+  if (!parent || parent.childElementCount < 2) return heading;
+  const { display, flexDirection } = getComputedStyle(parent);
+  return display.endsWith('flex') && flexDirection.startsWith('row') ? parent : heading;
+}
+
 /** Puts the button under the page heading when there is one, otherwise in the corner. */
 export function placeLauncher(host: HTMLElement): void {
-  const anchor = document.querySelector('#main-content h1, main h1, [role="main"] h1');
+  const heading = document.querySelector('#main-content h1, main h1, [role="main"] h1');
+  // Once placed under a plain heading, the button is a second child and must not change the answer.
+  const anchor = heading && (heading.nextElementSibling === host ? heading : headingRow(heading));
   const target = anchor?.parentElement;
   host.toggleAttribute('data-floating', !target);
   if (anchor && target) {

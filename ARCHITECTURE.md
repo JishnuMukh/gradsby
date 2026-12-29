@@ -148,7 +148,8 @@ counts as met.
    adds none. Slack is `longest - depth - chainLength`.
 4. **Bottleneck.** Zero slack, with at least two courses depending on it.
 5. **Packing.** List scheduling fills each term from the ready courses, longest chain first, within the
-   credit cap and the seasons offered. It tries two ways of filling a term and keeps the better result.
+   credit cap and the seasons offered. When nothing else decides, lower-numbered courses go first and
+   open electives are spread between them. That is a tie-break, never a prerequisite. It tries two ways of filling a term and keeps the better result.
    A short last term is topped up from earlier ones when nothing breaks.
 6. **Target term.** With a target, the packer raises one uniform cap from 1 credit and stops at the
    first that places everything by then. That gives the lightest even load. Without a target it packs

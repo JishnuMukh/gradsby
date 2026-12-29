@@ -13,7 +13,7 @@ import type { CourseRow } from './course-row';
 import { type PrereqClause, resolveEdges } from './prereqs';
 import type { NeededItem } from './still-needed';
 import { termAt } from './terms';
-import { plural, slug, uniqueId } from './text';
+import { plural, shorten, slug, uniqueId, withoutCapitals } from './text';
 
 const RANK: Record<CourseStatus, number> = {
   completed: 3,
@@ -22,6 +22,8 @@ const RANK: Record<CourseStatus, number> = {
   remaining: 1,
 };
 const DEFAULT_CREDITS = 3;
+/** A longer name is cut off where a course card shows its code. */
+const LONGEST_CARD_LABEL = 16;
 const PERSONAL_HEADING = /\b[A-Z]?\d{6,}\b|@[\w-]+\.|\b(?:audit|worksheet|report)\s+for\b/i;
 
 function laterTerm(a: Term | undefined, b: Term | undefined): Term | undefined {
@@ -135,8 +137,14 @@ export class CourseBook {
     if (course?.status === 'completed') course.status = 'transfer';
   }
 
-  addNeeded(items: readonly NeededItem[], label: string, assumedCredits: boolean): string | null {
-    const cleanLabel = this.redact(label).slice(0, 80);
+  /** `courseName` is what the audit calls a requirement that one course meets. */
+  addNeeded(
+    items: readonly NeededItem[],
+    label: string,
+    assumedCredits: boolean,
+    courseName = '',
+  ): string | null {
+    const cleanLabel = withoutCapitals(this.redact(label)).slice(0, 80);
     const signature = `${cleanLabel}|${items.map((item) => item.code ?? item.description).join('|')}`;
     if (this.slots.has(signature)) return null;
     this.slots.add(signature);
@@ -144,7 +152,7 @@ export class CourseBook {
     let lastId: string | null = null;
     items.forEach((item, index) => {
       lastId = item.code
-        ? this.addNeededCourse(item.code, item)
+        ? this.addNeededCourse(item.code, item, items.length === 1 ? courseName : '')
         : this.addPlaceholder(
             item,
             cleanLabel,
@@ -154,12 +162,12 @@ export class CourseBook {
     return lastId;
   }
 
-  private addNeededCourse(code: string, item: NeededItem): string {
+  private addNeededCourse(code: string, item: NeededItem, name: string): string {
     if (item.starred) this.starred.add(code);
     this.put({
       id: code,
       code,
-      title: this.redact(this.titles.get(code) ?? ''),
+      title: this.redact(this.titles.get(code) ?? name),
       credits: item.credits,
       status: 'remaining',
       offered: [...SeasonSchema.options],
@@ -173,7 +181,7 @@ export class CourseBook {
     const id = uniqueId(`choose-${slug(label || item.description)}`, this.courses);
     const code = item.subject
       ? `${item.subject} elective`
-      : label.length > 0 && label.length <= 24
+      : label.length > 0 && label.length <= LONGEST_CARD_LABEL
         ? label
         : 'Elective';
     const options = this.redact(item.description);
@@ -211,7 +219,7 @@ export class CourseBook {
     const termTaken = laterTerm(existing.termTaken, course.termTaken);
     this.courses.set(course.id, {
       ...winner,
-      title: existing.title || course.title,
+      title: winner.title || existing.title || course.title,
       blockId: existing.blockId,
       ...(termTaken ? { termTaken } : {}),
       status:
@@ -221,9 +229,17 @@ export class CourseBook {
     });
   }
 
-  addMinimum(label: string, text: string): void {
+  noteLabelCredits(label: string, credits: number): void {
     this.warnings.add(
-      `${this.redact(label).slice(0, 80)}: the audit also asks for "${this.redact(text).slice(0, 120)}". Courses you already need usually cover a minimum like this, so no extra course was added.`,
+      `${withoutCapitals(this.redact(label)).slice(0, 80)}: the audit names ${credits} credits without saying how many are left, so all ${credits} are in the plan. If you have taken some of them, choose Not needed on the extras.`,
+    );
+  }
+
+  addMinimum(label: string, text: string): void {
+    // The sentences after the first only repeat how far along the student is.
+    const rule = this.redact(text).split(/\.\s/)[0] ?? '';
+    this.warnings.add(
+      `${withoutCapitals(this.redact(label)).slice(0, 80)}: check that your plan meets "${shorten(rule, 120)}". Required courses usually do, so no extra course was added.`,
     );
   }
 

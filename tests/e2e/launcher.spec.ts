@@ -3,6 +3,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { CAMPUS_ORIGIN, expect, test } from './extension';
 
 const FIXTURE = readFileSync('tests/fixtures/sample-degreeworks.html', 'utf8');
+const TABLE_FIXTURE = readFileSync('tests/fixtures/requirement-table.html', 'utf8');
 const PERSONAL = ['Testerson', 'faye.testerson@example.edu'];
 
 /** Serves the synthetic audit from memory, so no request leaves the machine. */
@@ -45,6 +46,39 @@ test('reads an audit page and opens it in the planner without personal details',
   );
   expect(stored).toContain('degree-works');
   for (const value of PERSONAL) expect(stored).not.toContain(value);
+  expect(problems).toEqual([]);
+});
+
+test('sits below a heading that shares its line with page icons, and reads that audit', async ({
+  context,
+  problems,
+}) => {
+  const campus = await openCampusPage(
+    context,
+    TABLE_FIXTURE.replace(
+      '<h1>Worksheets</h1>',
+      '<div style="display:flex"><h1 style="flex:1">Worksheets</h1><div><button>Print</button></div></div>',
+    ),
+  );
+  const button = campus.getByRole('button', { name: 'Open in Leeway' });
+  const heading = await campus.getByRole('heading', { name: 'Worksheets' }).boundingBox();
+  const place = await button.boundingBox();
+  expect(place?.y).toBeGreaterThanOrEqual((heading?.y ?? 0) + (heading?.height ?? 0));
+  expect(place?.x).toBeLessThan(60);
+
+  // The page keeps changing after it loads. The button must stay one button, in one place.
+  await campus.evaluate(() => document.querySelector('main')?.append('Updated'));
+  await campus.waitForTimeout(700);
+  await expect(button).toHaveCount(1);
+  expect(await button.boundingBox()).toEqual(place);
+
+  const opened = context.waitForEvent('page');
+  await button.click();
+  const planner = await opened;
+  await expect(planner.getByText('10 earned, 9 in progress, 41 left')).toBeVisible();
+  await expect(planner.locator('.react-flow__node-course', { hasText: 'MAPS 310' })).toContainText(
+    'Coastal Mapping',
+  );
   expect(problems).toEqual([]);
 });
 

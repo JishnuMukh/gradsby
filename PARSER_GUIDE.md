@@ -1,7 +1,7 @@
 # Parser guide
 
-An adapter turns one school's audit page into a `DegreeAudit`. So far the parser has been tested only
-on a synthetic fixture. Expect a real campus page to need changes.
+An adapter turns one school's audit page into a `DegreeAudit`. The parser has been checked
+against the layout of one real campus page. Expect another campus to need changes.
 
 ## Capture an audit
 
@@ -45,6 +45,10 @@ invented.
 - Record the audit's own figures in `creditsRead`. "Credits applied" may or may not include work in
   progress, so earned credit is worked out again once the student has answered every unclear course.
 - Do not turn a residency or course-level minimum into courses. Other required courses usually meet it.
+- Do not turn the degree's own total ("you still need 83 more credits") into courses. The requirements
+  listed below it fill it, and the planner offers electives for any gap.
+- Courses without a printed credit value count as 3, with a warning. The planner says when that makes
+  the plan longer than the degree.
 - Never take the program name from a heading that does not name a degree or major. It could be a name.
 
 ## Write the adapter

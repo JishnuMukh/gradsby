@@ -21,6 +21,24 @@ export function textOf(node: Node): string {
   return clean(parts.join(' ')).replace(/\s+([,;:.)])/g, '$1');
 }
 
+const SMALL_WORDS = /^(?:and|or|of|the|in|for|to|with)$/i;
+
+/** `GENERAL ELECTIVES` becomes `General Electives`. Short or vowelless words stay, as in `GER` or `YWCC`. */
+export function withoutCapitals(text: string): string {
+  if (text !== text.toUpperCase()) return text;
+  return text.replace(/\p{L}+/gu, (word) => {
+    if (SMALL_WORDS.test(word)) return word.toLowerCase();
+    const isWord = word.length >= 4 && /[AEIOU]/.test(word);
+    return isWord ? word.charAt(0) + word.slice(1).toLowerCase() : word;
+  });
+}
+
+/** Cuts at a word, so a quoted sentence never ends in half of one. */
+export function shorten(text: string, max: number): string {
+  if (text.length <= max) return text.replace(/\.$/, '');
+  return `${text.slice(0, max).replace(/[\s,;:.]+\S*$/, '')}…`;
+}
+
 export function slug(text: string): string {
   const value = text
     .toLowerCase()

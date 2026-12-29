@@ -108,8 +108,9 @@ function auditChecks(props: PlanChecksProps): Check[] {
       text: (
         <>
           The courses in this plan add up to <span className="figure">{surplus}</span> more credits
-          than your degree needs, so this plan may be too long and cost too much. One course often
-          meets two requirements. Select each extra course and choose Not needed.
+          than your degree needs, so this plan may be too long and cost too much. Some courses carry
+          fewer credits than Leeway assumed, and one course can meet two requirements. Select a
+          course to correct its credits, or choose Not needed.
         </>
       ),
     });
