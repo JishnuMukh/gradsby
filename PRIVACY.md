@@ -1,9 +1,10 @@
 # Privacy policy
 
-Leeway for Degree Works. Last updated 26 December 2026.
+Leeway for Degree Works. Last updated 29 December 2026.
 
 Leeway works on your device. It has no server, no account, no analytics and no ads. It never sends
-your audit, plan or financial details to us or to anyone else.
+your audit, plan or financial details to us or to anyone else. Its only requests go to your own
+school's Degree Works site, to look up courses, and only after you choose to read an audit.
 
 ## What it reads
 
@@ -21,12 +22,26 @@ address is not saved.
 
 It does not read other tabs, your browsing history, your passwords or your campus login.
 
+## What it looks up
+
+After you choose to read an audit, Leeway asks the same Degree Works site for the title, credits and
+prerequisites of the courses you still need. These are the details the site shows when you click a
+course.
+
+- Each request names one course, such as "MAPS 310", and nothing else about you or your plan.
+- Your browser includes your campus sign-in, as it does for any page on that site. Leeway does not
+  read or save the sign-in.
+- Your school can see the requests, as it can when you click a course yourself.
+- No request goes to any other site. If your school's site does not answer, Leeway plans without the
+  details and says so.
+
 ## What it saves
 
 These are saved in Chrome's extension storage on your device:
 
 - Your program and school name, requirement blocks, and courses with credits, status and term where
   the audit shows them
+- Titles, credits and prerequisites your school's site gave for the courses you still need
 - Notes about parts of the audit that could not be read with certainty
 - Courses, corrections, prerequisites and plan changes you add
 - Tuition, housing, scholarship, Student Aid Index, loan and salary figures you enter
@@ -40,8 +55,8 @@ care on a shared computer.
 
 ## What it shares
 
-Nothing. Leeway does not sell or transfer data, and does not use it for credit or lending
-decisions.
+Nothing, apart from the course codes it looks up at your own school's site, described above. Leeway
+does not sell or transfer data, and does not use it for credit or lending decisions.
 
 If you export a file, it goes where you save it. It can contain your courses and financial figures, so
 treat it as private.

@@ -1,3 +1,4 @@
+import type { Catalog } from './catalog';
 import { responsiveDashboardAdapter } from './responsive-dashboard';
 import type { AuditAdapter, ParseResult } from './types';
 
@@ -8,7 +9,7 @@ export function findAdapter(doc: Document): AuditAdapter | null {
   return adapters.find((adapter) => adapter.canParse(doc)) ?? null;
 }
 
-export function parseAudit(doc: Document, now: Date): ParseResult {
+export function parseAudit(doc: Document, now: Date, catalog?: Catalog): ParseResult {
   const adapter = findAdapter(doc);
   if (!adapter) {
     return {
@@ -17,7 +18,7 @@ export function parseAudit(doc: Document, now: Date): ParseResult {
     };
   }
   try {
-    return adapter.parse(doc, now);
+    return adapter.parse(doc, now, catalog);
   } catch (error) {
     // The message may quote the page, so only the error type is reported.
     const type = error instanceof Error ? error.name : 'unknown error';

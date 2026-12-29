@@ -14,6 +14,7 @@ import {
   type CourseCorrection,
   correctCourse,
   type DegreeAudit,
+  edgeKey,
   type PlanConstraints,
   type PlanScenario,
   type PrereqEdge,
@@ -222,9 +223,14 @@ function sameEdge(a: PrereqEdge, b: PrereqEdge): boolean {
 function addPrerequisite(state: PlannerState, from: string, to: string): PlannerState {
   const edge: PrereqEdge = { from, to, kind: 'prereq', source: 'user' };
   if (from === to || state.audit.edges.some((existing) => sameEdge(existing, edge))) return state;
+  const removedEdges = state.audit.removedEdges?.filter((key) => key !== edgeKey(edge));
   return withAudit(
     state,
-    { ...state.audit, edges: [...state.audit.edges, edge] },
+    {
+      ...state.audit,
+      edges: [...state.audit.edges, edge],
+      ...(removedEdges ? { removedEdges } : {}),
+    },
     `${codeOf(state, to)} now needs ${codeOf(state, from)}.`,
   );
 }
@@ -303,6 +309,7 @@ export function plannerReducer(state: PlannerState, action: PlannerAction): Plan
         {
           ...state.audit,
           edges: state.audit.edges.filter((edge) => !sameEdge(edge, action.edge)),
+          removedEdges: [...new Set([...(state.audit.removedEdges ?? []), edgeKey(action.edge)])],
         },
         `${codeOf(state, action.edge.to)} no longer needs ${codeOf(state, action.edge.from)}.`,
       );

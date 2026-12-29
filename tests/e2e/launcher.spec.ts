@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { BrowserContext, Page } from '@playwright/test';
+import { NO_COURSE, REPLIES } from '../fixtures/course-replies';
 import { CAMPUS_ORIGIN, expect, test } from './extension';
 
 const FIXTURE = readFileSync('tests/fixtures/sample-degreeworks.html', 'utf8');
@@ -8,9 +9,14 @@ const PERSONAL = ['Testerson', 'faye.testerson@example.edu'];
 
 /** Serves the synthetic audit from memory, so no request leaves the machine. */
 async function openCampusPage(context: BrowserContext, body: string): Promise<Page> {
-  await context.route(`${CAMPUS_ORIGIN}/**`, (route) =>
-    route.fulfill({ contentType: 'text/html', body }),
-  );
+  await context.route(`${CAMPUS_ORIGIN}/**`, (route) => {
+    const { pathname, searchParams } = new URL(route.request().url());
+    if (pathname !== '/api/course-link') {
+      return route.fulfill({ contentType: 'text/html', body });
+    }
+    const code = `${searchParams.get('discipline')} ${searchParams.get('number')}`;
+    return route.fulfill({ json: REPLIES[code] ?? NO_COURSE });
+  });
   // Registration finishes after install. A page opened sooner never gets the button.
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   await expect
@@ -80,6 +86,67 @@ test('sits below a heading that shares its line with page icons, and reads that 
     'Coastal Mapping',
   );
   expect(problems).toEqual([]);
+});
+
+test('looks up the courses still needed, only after a click and only at the same site', async ({
+  context,
+  problems,
+}) => {
+  const campus = await openCampusPage(context, TABLE_FIXTURE);
+  const asked: string[] = [];
+  context.on('request', (request) => {
+    if (request.url().startsWith('http')) asked.push(request.url());
+  });
+  const button = campus.getByRole('button', { name: 'Open in Leeway' });
+  await campus.waitForTimeout(700);
+  expect(asked).toEqual([]);
+
+  const opened = context.waitForEvent('page');
+  await button.click();
+  const planner = await opened;
+  const card = (code: string) => planner.locator(`.react-flow__node-course[data-id="${code}"]`);
+  await expect(card('MAPS 310')).toContainText('4 cr');
+  await expect(card('MAPS 220')).toContainText('1 cr');
+  await expect(planner.getByText('MAPS 220 needs MAPS 120 or MAPS 121')).toBeVisible();
+  await card('MAPS 310').click();
+  await expect(planner.getByText('MAPS 220 (from Degree Works)')).toBeVisible();
+
+  // A prerequisite the student removed must not return with the next read.
+  await planner.getByRole('button', { name: 'Remove prerequisite MAPS 220' }).click();
+  await planner.waitForTimeout(800);
+  await campus.bringToFront();
+  await button.click();
+  await expect(button).toBeEnabled();
+  await expect.poll(() => asked.length).toBe(8);
+  await card('MAPS 310').click();
+  await expect(planner.getByText('None recorded.')).toBeVisible();
+
+  const link = `${CAMPUS_ORIGIN}/api/course-link?discipline=`;
+  expect([...new Set(asked)].sort()).toEqual([
+    `${link}MAPS&number=220`,
+    `${link}MAPS&number=310`,
+    `${link}MAPS&number=330`,
+    `${link}STAT&number=230`,
+  ]);
+  expect(problems).toEqual([]);
+});
+
+test('still opens the plan when the site does not give course details', async ({ context }) => {
+  const campus = await openCampusPage(context, FIXTURE);
+  let asked = 0;
+  await context.route(`${CAMPUS_ORIGIN}/api/**`, (route) => {
+    asked += 1;
+    return route.fulfill({ status: 404, body: 'Not found' });
+  });
+  const opened = context.waitForEvent('page');
+  await campus.getByRole('button', { name: 'Open in Leeway' }).click();
+  const planner = await opened;
+  await expect(planner.getByRole('radio', { name: /Standard/ })).toBeChecked();
+  await expect(planner.getByRole('region', { name: 'Notes from reading' })).toContainText(
+    'more to check',
+  );
+  // One try for each request that was already under way, then no more.
+  expect(asked).toBeLessThanOrEqual(8);
 });
 
 test('pasting asks before replacing a saved audit, and keeps the prices', async ({

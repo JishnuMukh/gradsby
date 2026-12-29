@@ -47,7 +47,8 @@ invented.
 - Do not turn a residency or course-level minimum into courses. Other required courses usually meet it.
 - Do not turn the degree's own total ("you still need 83 more credits") into courses. The requirements
   listed below it fill it, and the planner offers electives for any gap.
-- Courses without a printed credit value count as 3, with a warning. The planner says when that makes
+- Courses without a printed credit value use the one from the catalog lookup. Without either, they count
+  as 3, with a warning. The planner says when that makes
   the plan longer than the degree.
 - Never take the program name from a heading that does not name a degree or major. It could be a name.
 
@@ -58,13 +59,15 @@ interface AuditAdapter {
   id: string;
   label: string;
   canParse(doc: Document): boolean;
-  parse(doc: Document, now: Date): ParseResult;
+  /** `catalog` holds what the school answered about courses found by an earlier parse. */
+  parse(doc: Document, now: Date, catalog?: Catalog): ParseResult;
 }
 ```
 
 1. Add the adapter in `src/core/parser/` and list it in `registry.ts`, before the general one.
 2. `canParse` looks for two or more structural markers. A page title alone is too weak.
-3. `parse` only reads. It does not change the page, click, scroll or fetch.
+3. `parse` only reads. It does not change the page, click, scroll or fetch. The content script does the
+   catalog lookup, then calls `parse` again with the answers.
 4. Work from roles, headings and row order, as `walk.ts` does. Avoid class names, which can change
    with each Degree Works release, and `nth-child`.
 5. Read text with `textContent`. Never pass page content to `innerHTML`.
@@ -79,15 +82,36 @@ interface AuditAdapter {
 Test the normal page, an unrelated page, a page with one block missing, and a page with an odd credit
 value such as `3:4` or `0.5`.
 
+## Catalog lookup
+
+Degree Works answers `api/course-link?discipline=MAPS&number=310`, next to its `worksheets` page, when
+a student clicks a course. `lookup.ts` in the content script asks for each remaining course, four at a
+time, after the student chooses to read the audit. `catalog.ts` checks each reply, and
+`prereq-rule.ts` compares the rule with the audit:
+
+| The rule | Result |
+| --- | --- |
+| Met by a course taken or in progress | Nothing to do |
+| Exactly one way to meet it is in the plan | An edge, `coreq` if the same term is allowed |
+| More than one way is in the plan | A note asking the student to choose |
+| No way is on the audit | A note to ask an advisor |
+| A placement test or milestone | A note, because the site gives only a code |
+| A row that cannot be read | A note. Leaving the row out would change the rule |
+
+A reply also lists a few terms of sections. Do not read an offering pattern from them.
+
 ## Known limits
 
-- Audits seldom list prerequisites. Only a stated "Prerequisite:" or "Corequisite:" becomes an edge,
-  with `source: 'audit'`. The student adds the rest, which get `source: 'user'`. Never infer an edge
+- Audits seldom list prerequisites. Only one stated on the audit or in the catalog lookup becomes an
+  edge, with `source: 'audit'`. The student adds the rest, which get `source: 'user'`. Never infer an edge
   from course numbers.
-- An either-or prerequisite cannot be stored as edges, so it needs the student to decide.
+- An either-or prerequisite cannot be stored as edges. It becomes one only when a single option is in the
+  plan. A later change to the plan does not look at the other options again.
 - Audits rarely say which terms a course runs. The default is all three, and the student can edit it.
 - One course can satisfy two blocks. Count its credits once.
 - Credit ranges and wildcards such as `CS 3@` need the student to choose.
+- The lookup needs the Degree Works dashboard. Other layouts, and schools that turn it off, get no
+  catalog details. Minimum grades are not checked.
 - Schools change labels, block order and styles, so one adapter may not cover another campus.
 - What-if audits and saved plans use different pages and are not handled.
 - An audit inside a cross-origin frame cannot be read from the top page.

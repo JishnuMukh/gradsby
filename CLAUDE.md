@@ -49,7 +49,8 @@ date in.
 ## Invariants
 
 - No Tailwind, React or theme CSS in the content script. It runs inside a campus page.
-- No backend, telemetry, remote code, remote fonts or API keys in the bundle.
+- No backend, telemetry, remote code, remote fonts or API keys in the bundle. The only network request
+  is the course lookup to the audit's own site, after a click.
 - No `host_permissions`. Access comes from `activeTab`, or from an optional `*.edu` grant that the
   student makes for one campus.
 - Every prerequisite edge records its `source`: `audit`, `user` or `sample`.

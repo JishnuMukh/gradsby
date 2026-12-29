@@ -67,6 +67,10 @@ export const PrereqEdgeSchema = z.object({
 });
 export type PrereqEdge = z.infer<typeof PrereqEdgeSchema>;
 
+export function edgeKey({ from, to }: Pick<PrereqEdge, 'from' | 'to'>): string {
+  return `${from}>${to}`;
+}
+
 export const DegreeAuditSchema = z.object({
   schemaVersion: z.literal(AUDIT_SCHEMA_VERSION),
   id: z.string().min(1),
@@ -105,6 +109,8 @@ export const DegreeAuditSchema = z.object({
   notes: z.array(z.string().max(600)).max(60).optional(),
   /** Courses the student said the degree does not need. A later read leaves them out again. */
   removedIds: z.array(z.string()).max(400).optional(),
+  /** Prerequisites the student removed, from `edgeKey`. A later read leaves them out again. */
+  removedEdges: z.array(z.string()).max(2000).optional(),
 });
 export type DegreeAudit = z.infer<typeof DegreeAuditSchema>;
 

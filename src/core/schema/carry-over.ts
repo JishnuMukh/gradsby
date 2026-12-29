@@ -2,6 +2,7 @@ import {
   type Course,
   type DegreeAudit,
   ELECTIVE_BLOCK,
+  edgeKey,
   requirementOf,
   type UnclearCourse,
 } from './audit';
@@ -159,7 +160,8 @@ export function carryOverEdits(previous: DegreeAudit | null, latest: DegreeAudit
   const courses = [...kept, ...added];
 
   const known = new Set(courses.map((course) => course.id));
-  const present = new Set(next.edges.map((edge) => `${edge.from}>${edge.to}`));
+  const removedEdges = new Set(previous.removedEdges);
+  const present = new Set(next.edges.map(edgeKey));
   const bothKnown = (edge: DegreeAudit['edges'][number]) =>
     known.has(edge.from) && known.has(edge.to);
   const usedBlocks = new Set(added.map((course) => course.blockId));
@@ -185,14 +187,14 @@ export function carryOverEdits(previous: DegreeAudit | null, latest: DegreeAudit
     ],
     courses,
     edges: [
-      ...next.edges.filter(bothKnown),
+      ...next.edges.filter((edge) => bothKnown(edge) && !removedEdges.has(edgeKey(edge))),
       ...previous.edges.filter(
-        (edge) =>
-          edge.source === 'user' && bothKnown(edge) && !present.has(`${edge.from}>${edge.to}`),
+        (edge) => edge.source === 'user' && bothKnown(edge) && !present.has(edgeKey(edge)),
       ),
     ],
     ...(keepsStart ? { startTerm: previous.startTerm, startChosen: true } : {}),
     ...(removed.size > 0 ? { removedIds: [...removed] } : {}),
+    ...(removedEdges.size > 0 ? { removedEdges: [...removedEdges] } : {}),
     ...(notes.length > 0 ? { notes: notes.slice(0, 60) } : {}),
   });
 }

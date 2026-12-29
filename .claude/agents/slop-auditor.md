@@ -19,8 +19,8 @@ Look for:
 - Colour as the only sign of a state, drags with no keyboard equivalent, inputs without labels
 - Code: comments that restate the code, unused exports, wrappers with one caller, swallowed errors,
   fallback values that hide a failure, `any`, leftover console output
-- Broken invariants: React or Tailwind in the content script, new permissions, network calls, edges
-  without a true `source`
+- Broken invariants: React or Tailwind in the content script, new permissions, network calls
+  other than the course lookup, edges without a true `source`
 
 Open the code around each match before reporting it. A banned word inside a rule that bans it is not a
 finding, and neither is a field name such as `unlocksCount`.

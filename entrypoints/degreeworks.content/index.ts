@@ -1,6 +1,6 @@
 import type { ContentScriptContext } from '#imports';
 import { findAdapter, parseAudit } from '../../src/core/parser';
-import { carryOverEdits, replacesOtherWork } from '../../src/core/schema';
+import { carryOverEdits, remainingCourses, replacesOtherWork } from '../../src/core/schema';
 import {
   isOwnSender,
   LauncherStatusSchema,
@@ -10,16 +10,34 @@ import {
 } from '../../src/platform/messages';
 import { auditItem, readValid } from '../../src/platform/storage';
 import { createLauncher, HOST_ID, type Launcher, placeLauncher } from './launcher';
+import { lookUpCourses } from './lookup';
 
 const SETTLE_MS = 400;
 
-async function readAndSave(replace: boolean): Promise<ReadAuditReply> {
-  const result = parseAudit(document, new Date());
-  if (!result.ok) return { status: 'failed', errors: result.errors };
+async function readAndSave(
+  replace: boolean,
+  onLookUp: (count: number) => void = () => undefined,
+): Promise<ReadAuditReply> {
+  const now = new Date();
+  // A copy, because a student can switch to another degree while the lookup runs.
+  const page = document.cloneNode(true) as Document;
+  const first = parseAudit(page, now);
+  if (!first.ok) return { status: 'failed', errors: first.errors };
   try {
     const saved = await readValid.audit();
-    if (!replace && replacesOtherWork(saved, result.audit)) return { status: 'replaces' };
-    await auditItem.setValue(carryOverEdits(saved, result.audit));
+    if (!replace && replacesOtherWork(saved, first.audit)) return { status: 'replaces' };
+    const codes = remainingCourses(first.audit)
+      .filter((course) => !course.placeholder)
+      .map((course) => course.id);
+    if (codes.length > 0) onLookUp(codes.length);
+    // Read again with the answers, so credits, totals and warnings all follow from them.
+    const again = codes.length > 0 ? parseAudit(page, now, await lookUpCourses(codes)) : first;
+    const { audit, warnings } = again.ok ? again : first;
+    // The planner may have saved a change while the lookup ran.
+    const latest = await readValid.audit();
+    if (!replace && replacesOtherWork(latest, audit)) return { status: 'replaces' };
+    await auditItem.setValue(carryOverEdits(latest, audit));
+    return { status: 'saved', warnings };
   } catch (error) {
     console.error('Leeway could not save the audit', error);
     return {
@@ -27,14 +45,15 @@ async function readAndSave(replace: boolean): Promise<ReadAuditReply> {
       errors: ['The audit was read but could not be saved. Reload the page and try again.'],
     };
   }
-  return { status: 'saved', warnings: result.warnings };
 }
 
 async function openFromPage(launcher: Launcher, replace: boolean): Promise<void> {
   launcher.setBusy(true);
   launcher.showStatus('');
   try {
-    const reply = await readAndSave(replace);
+    const reply = await readAndSave(replace, (count) =>
+      launcher.showStatus(`Looking up ${count} ${count === 1 ? 'course' : 'courses'}`),
+    );
     if (reply.status === 'replaces') {
       launcher.askToReplace();
       return;
@@ -43,6 +62,7 @@ async function openFromPage(launcher: Launcher, replace: boolean): Promise<void>
       launcher.showStatus(reply.errors.join(' '));
       return;
     }
+    launcher.showStatus('');
     await browser.runtime.sendMessage({ type: 'open-planner' } satisfies Message);
   } catch (error) {
     console.error('Leeway could not open the planner', error);

@@ -9,7 +9,9 @@ import {
   termIndex,
   type UnclearCourse,
 } from '../schema';
+import type { Catalog, CourseDetails } from './catalog';
 import type { CourseRow } from './course-row';
+import { describeRule, type Standing, settleRule } from './prereq-rule';
 import { type PrereqClause, resolveEdges } from './prereqs';
 import type { NeededItem } from './still-needed';
 import { termAt } from './terms';
@@ -43,6 +45,8 @@ export class CourseBook {
   readonly warnings = new Set<string>();
   /** Warnings the planner raises again as checks. Only the popup needs them in words. */
   readonly raisedByPlanner = new Set<string>();
+  /** Prerequisites the plan cannot meet as it stands. These come before every other warning. */
+  private readonly gaps = new Set<string>();
   readonly titles = new Map<string, string>();
   private readonly unclear = new Map<string, UnclearCourse>();
   private readonly edges: PrereqEdge[] = [];
@@ -55,6 +59,7 @@ export class CourseBook {
   constructor(
     private readonly redact: (text: string) => string,
     private readonly now: Date,
+    private readonly catalog?: Catalog,
   ) {}
 
   get block(): OpenBlock {
@@ -148,7 +153,11 @@ export class CourseBook {
     const signature = `${cleanLabel}|${items.map((item) => item.code ?? item.description).join('|')}`;
     if (this.slots.has(signature)) return null;
     this.slots.add(signature);
-    if (assumedCredits) this.assumedCredits += items.length;
+    if (assumedCredits) {
+      this.assumedCredits += items.filter(
+        ({ code }) => (this.details(code)?.credits ?? null) === null,
+      ).length;
+    }
     let lastId: string | null = null;
     items.forEach((item, index) => {
       lastId = item.code
@@ -164,17 +173,22 @@ export class CourseBook {
 
   private addNeededCourse(code: string, item: NeededItem, name: string): string {
     if (item.starred) this.starred.add(code);
+    const details = this.details(code);
     this.put({
       id: code,
       code,
-      title: this.redact(this.titles.get(code) ?? name),
-      credits: item.credits,
+      title: this.redact(this.titles.get(code) ?? (details?.title || name)),
+      credits: details?.credits ?? item.credits,
       status: 'remaining',
       offered: [...SeasonSchema.options],
       blockId: this.block.id,
       placeholder: false,
     });
     return code;
+  }
+
+  private details(code: string | null): CourseDetails | undefined {
+    return code === null ? undefined : this.catalog?.courses.get(code);
   }
 
   private addPlaceholder(item: NeededItem, label: string, position: string | null): string {
@@ -263,7 +277,64 @@ export class CourseBook {
     this.raisedByPlanner.add(warning);
   }
 
+  private standing(code: string): Standing {
+    const status = this.courses.get(code)?.status;
+    if (status === 'remaining') return 'planned';
+    if (status) return 'taken';
+    return this.unclear.has(code) ? 'unsure' : 'absent';
+  }
+
+  /** Turns the school's prerequisite rules into edges, and says what the plan cannot meet. */
+  private linkCatalog(): void {
+    const conditional: string[] = [];
+    const unreadable: string[] = [];
+    for (const course of this.courses.values()) {
+      const rule = course.status === 'remaining' && this.details(course.id)?.prerequisites;
+      if (!rule) continue;
+      if (rule === 'unreadable') {
+        unreadable.push(course.code);
+        continue;
+      }
+      const outcome = settleRule(rule, (code) => this.standing(code));
+      for (const { code, sameTerm } of outcome.links) {
+        const kind = sameTerm ? 'coreq' : 'prereq';
+        this.edges.push({ from: code, to: course.id, kind, source: 'audit' });
+      }
+      for (const missing of outcome.missing) {
+        this.gaps.add(
+          `${course.code} needs ${shorten(describeRule(missing), 300)}, which your audit does not show. Ask your advisor how you will meet it.`,
+        );
+      }
+      for (const { rule: choice } of outcome.choices) {
+        this.gaps.add(
+          `${course.code} needs ${shorten(describeRule(choice), 300)}, and your plan has more than one of them. Add the one you will use as its prerequisite.`,
+        );
+      }
+      if (outcome.conditions.length > 0) conditional.push(course.code);
+    }
+    if (conditional.length > 0) {
+      this.warnings.add(
+        `${shorten(conditional.join(', '), 200)}: Degree Works also lists a placement or milestone rule that Leeway cannot check. Look it up in your catalog.`,
+      );
+    }
+    if (unreadable.length > 0) {
+      this.warnings.add(
+        `The prerequisites of ${shorten(unreadable.join(', '), 200)} could not be read.`,
+      );
+    }
+    const missed = this.catalog?.missed ?? [];
+    if (missed.length > 0) {
+      const all = this.catalog?.courses.size === 0;
+      this.warnings.add(
+        all
+          ? 'Degree Works did not give course details. Credits are assumed, and prerequisites may be missing. Reload the audit page and read it again, or add them yourself.'
+          : `Degree Works gave no details for ${shorten(missed.join(', '), 200)}, so check their credits and prerequisites.`,
+      );
+    }
+  }
+
   finishEdges(): PrereqEdge[] {
+    this.linkCatalog();
     const { edges } = resolveEdges(this.edges, (id) => this.courses.has(id));
     if (edges.length === 0) {
       this.addForPopup('This audit does not list prerequisites. You can add them in the planner.');
@@ -294,6 +365,6 @@ export class CourseBook {
         `The audit gives no credit value for ${plural(this.assumedCredits, 'remaining class', 'remaining classes')}, so ${DEFAULT_CREDITS} credits ${this.assumedCredits === 1 ? 'were' : 'each were'} assumed.`,
       );
     }
-    return [...this.warnings];
+    return [...this.gaps, ...this.warnings];
   }
 }

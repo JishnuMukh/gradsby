@@ -122,7 +122,8 @@ export function StartScreen(props: StartScreenProps) {
             ))}
           </ol>
           <p className="mt-6 max-w-[46ch] text-[15px] text-foam-2">
-            Your audit is read and stored on this device. Nothing is sent anywhere.
+            Your audit is stored on this device. Only course codes are sent, to your own school’s
+            Degree Works site, to look up credits and prerequisites.
           </p>
         </section>
         <SampleComparison />

@@ -143,7 +143,7 @@ export function App({ initialAudit, page, theme }: AppProps) {
           {notice}
         </p>
         <footer className="mt-1 text-[12px] text-foam-2">
-          Not affiliated with Ellucian or any university. Data stays on this device.
+          Not affiliated with Ellucian or any university. Your audit and plan stay on this device.
         </footer>
       </div>
     </main>
@@ -153,7 +153,12 @@ export function App({ initialAudit, page, theme }: AppProps) {
 function NextStep({ onAudit }: { onAudit: boolean }) {
   if (onAudit) {
     return (
-      <p className="text-[15px]">This page looks like a degree audit. Read it to start a plan.</p>
+      <>
+        <p className="text-[15px]">This page looks like a degree audit. Read it to start a plan.</p>
+        <p className="mt-2 text-ink-2">
+          Leeway also asks Degree Works for the credits and prerequisites of courses you still need.
+        </p>
+      </>
     );
   }
   return (

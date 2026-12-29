@@ -3,7 +3,7 @@
 A Chrome extension that plans your remaining college semesters from a degree audit. It shows which
 prerequisites hold up graduation and what each graduation date would cost.
 
-It runs entirely in your browser. There is no account and no server.
+It runs in your browser. There is no account and no server.
 
 ## Status
 
@@ -36,7 +36,9 @@ Click the Leeway icon and choose Try sample audit. It uses an invented student a
 1. Open your degree audit, click the Leeway icon, and choose Read this audit. Nothing is saved
    until you do.
 2. The planner opens in its own tab with your remaining courses.
-3. Add the prerequisites you know. Audits seldom list them, and Leeway doesn't guess.
+3. Read the notes at the top. Leeway asks your school's Degree Works site for the credits and
+   prerequisites of each course you still need. It tells you when a course needs something your audit
+   does not show. It never guesses, so add any prerequisite the site leaves out.
 4. Enter your school's tuition, housing and aid.
 5. Check the list of what is missing. If your degree needs credits the audit does not name, one click
    adds elective placeholders so the cost is not too low.
@@ -61,8 +63,9 @@ cost of a plan.
 
 ## Privacy
 
-Leeway saves your audit and plan on your device and sends them nowhere. It does not save your name,
-student ID or GPA. See [PRIVACY.md](PRIVACY.md).
+Leeway saves your audit and plan on your device and sends them nowhere. After you choose to read an
+audit, it sends the codes of your remaining courses to your own school's Degree Works site, to look up
+their details. It does not save your name, student ID or GPA. See [PRIVACY.md](PRIVACY.md).
 
 ## Development
 

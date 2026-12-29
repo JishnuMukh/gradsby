@@ -33,6 +33,11 @@ describe('carryOverEdits', () => {
 
   it('does not duplicate an edge the new audit already has', () => {
     const next = { ...saved, edges: [{ ...edge, source: 'audit' as const }] };
+    const waived = { ...saved, removedEdges: [`${edge.from}>${edge.to}`] };
+    expect(carryOverEdits(waived, next)).toMatchObject({
+      edges: [],
+      removedEdges: waived.removedEdges,
+    });
     expect(carryOverEdits({ ...saved, edges: [edge] }, next).edges).toEqual(next.edges);
   });
 

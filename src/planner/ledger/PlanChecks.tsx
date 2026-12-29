@@ -168,7 +168,7 @@ function catalogChecks({ audit }: PlanChecksProps): Check[] {
   if (lacksPrerequisites(audit)) {
     checks.push({
       key: 'prerequisites',
-      text: 'No prerequisites link your remaining courses. Degree Works rarely lists them. Select a course to add its prerequisites, or drag from the edge of one course to another.',
+      text: 'No prerequisites link your remaining courses. If you know of any, select a course to add its prerequisites, or drag from the edge of one course to another.',
     });
   }
   if (remainingCourses(audit).every((course) => course.offered.length === 3)) {

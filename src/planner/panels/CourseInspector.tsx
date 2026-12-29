@@ -41,7 +41,7 @@ const STATUSES = [
 ] as const satisfies readonly { value: CourseStatus; label: string }[];
 const SEASONS: Season[] = ['Fall', 'Spring', 'Summer'];
 const SOURCE_NOTE: Record<PrereqEdge['source'], string> = {
-  audit: 'from the audit',
+  audit: 'from Degree Works',
   user: 'added by you',
   sample: 'sample data',
 };

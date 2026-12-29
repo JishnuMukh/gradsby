@@ -9,7 +9,7 @@ export default defineConfig({
     // First version with every API and CSS feature used here.
     minimum_chrome_version: '117',
     description:
-      'Plan remaining semesters, see prerequisite bottlenecks, and compare the cost of each graduation date. Runs only on your device.',
+      'Plan remaining semesters, see prerequisite bottlenecks, and compare the cost of each graduation date. Saved on your device.',
     permissions: ['activeTab', 'scripting', 'storage'],
     optional_host_permissions: ['https://*.edu/*'],
     content_security_policy: {
