@@ -1,4 +1,4 @@
-# Leeway for Degree Works
+# Gradsby for Degree Works
 
 Manifest V3 Chrome extension. It reads a degree audit, plans the remaining semesters, shows which
 prerequisites hold the plan up, and compares the cost of each graduation date with 2026–27 federal

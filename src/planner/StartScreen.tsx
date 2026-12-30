@@ -19,7 +19,7 @@ interface StartScreenProps {
 
 const STEPS = [
   'Sign in to Degree Works and open your audit.',
-  'Click the Leeway icon in the Chrome toolbar.',
+  'Click the Gradsby icon in the Chrome toolbar.',
   'Choose Read this audit, then Open planner.',
 ];
 
@@ -70,7 +70,7 @@ export function StartScreen(props: StartScreenProps) {
             See what each graduation date costs
           </h2>
           <p className="mt-6 max-w-[40ch] font-medium text-[clamp(16px,1.3vw,21px)] leading-normal">
-            Leeway reads the courses you have left, puts them in an order that respects
+            Gradsby reads the courses you have left, puts them in an order that respects
             prerequisites, and prices every term.
           </p>
           <div className="mt-8 flex max-w-[600px] flex-wrap items-start gap-2.5">

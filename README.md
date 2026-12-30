@@ -1,4 +1,4 @@
-# Leeway for Degree Works
+# Gradsby for Degree Works
 
 A Chrome extension that plans your remaining college semesters from a degree audit. It shows which
 prerequisites hold up graduation and what each graduation date would cost.
@@ -16,8 +16,8 @@ course list into the planner instead.
 You need Git, Node.js, and Chrome or another Chromium browser such as Brave or Edge.
 
 ```
-git clone https://github.com/JishnuMukh/leeway.git
-cd leeway
+git clone https://github.com/JishnuMukh/gradsby.git
+cd gradsby
 npm install
 npm run build
 ```
@@ -29,14 +29,14 @@ npm run build
 
 ## Try it without a login
 
-Click the Leeway icon and choose Try sample audit. It uses an invented student and school.
+Click the Gradsby icon and choose Try sample audit. It uses an invented student and school.
 
 ## How it works
 
-1. Open your degree audit, click the Leeway icon, and choose Read this audit. Nothing is saved
+1. Open your degree audit, click the Gradsby icon, and choose Read this audit. Nothing is saved
    until you do.
 2. The planner opens in its own tab with your remaining courses.
-3. Read the notes at the top. Leeway asks your school's Degree Works site for the credits and
+3. Read the notes at the top. Gradsby asks your school's Degree Works site for the credits and
    prerequisites of each course you still need. It tells you when a course needs something your audit
    does not show. It never guesses, so add any prerequisite the site leaves out.
 4. Enter your school's tuition, housing and aid.
@@ -63,7 +63,7 @@ cost of a plan.
 
 ## Privacy
 
-Leeway saves your audit and plan on your device and sends them nowhere. After you choose to read an
+Gradsby saves your audit and plan on your device and sends them nowhere. After you choose to read an
 audit, it sends the codes of your remaining courses to your own school's Degree Works site, to look up
 their details. It does not save your name, student ID or GPA. See [PRIVACY.md](PRIVACY.md).
 

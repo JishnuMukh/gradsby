@@ -1,6 +1,6 @@
 # Design system
 
-Leeway is a coast seen from above. Today is out on the water, each graduation date is a landing on
+Gradsby is a coast seen from above. Today is out on the water, each graduation date is a landing on
 the shore, and every plan is the route between them. The scenery is real enough to want to be there,
 and the work sits on it in solid, exact panels.
 
@@ -10,7 +10,7 @@ or "port" in the interface.
 ## The picture
 
 - `public/scene` holds each scene by day and at golden hour. Dark mode is golden hour, never black.
-- The pictures are original renders made for Leeway, so they carry no photo licence. They ship with
+- The pictures are original renders made for Gradsby, so they carry no photo licence. They ship with
   the extension. Never load one from a URL.
 - Keep each under 300 KB, and the popup crops under 60 KB.
 - Text straight on a picture sits on open water, or on `deck` or `deck-strong`. Measure its contrast

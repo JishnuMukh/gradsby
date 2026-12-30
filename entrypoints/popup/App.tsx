@@ -22,7 +22,7 @@ type Primary = 'read' | 'open' | 'sample';
 
 const STEPS = [
   'Sign in to Degree Works and open your audit.',
-  'Click the Leeway icon on that page.',
+  'Click the Gradsby icon on that page.',
   'Choose Read this audit.',
 ];
 
@@ -156,7 +156,8 @@ function NextStep({ onAudit }: { onAudit: boolean }) {
       <>
         <p className="text-[15px]">This page looks like a degree audit. Read it to start a plan.</p>
         <p className="mt-2 text-ink-2">
-          Leeway also asks Degree Works for the credits and prerequisites of courses you still need.
+          Gradsby also asks Degree Works for the credits and prerequisites of courses you still
+          need.
         </p>
       </>
     );
@@ -228,7 +229,7 @@ function LauncherToggle({
       if (done) setOn(next);
       else if (!next) setFailed(true);
     } catch (error) {
-      console.error('Leeway could not change site access', error);
+      console.error('Gradsby could not change site access', error);
       setFailed(true);
     }
   }
@@ -240,7 +241,7 @@ function LauncherToggle({
         onChange={(next) => void change(next)}
         label={
           <>
-            Always show the Leeway button on{' '}
+            Always show the Gradsby button on{' '}
             <span className="figure block break-all">{edu.host}</span>
           </>
         }

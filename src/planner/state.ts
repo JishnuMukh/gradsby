@@ -109,7 +109,7 @@ export function stateFromWorkspace(workspace: Workspace): PlannerState {
 
 export function toWorkspace(state: PlannerState): Workspace {
   return {
-    format: 'leeway-workspace',
+    format: 'gradsby-workspace',
     version: 1,
     audit: state.audit,
     tuition: state.tuition,

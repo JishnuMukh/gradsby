@@ -4,8 +4,8 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   manifest: {
-    name: 'Leeway: Degree Planner for Degree Works',
-    short_name: 'Leeway',
+    name: 'Gradsby: Degree Planner for Degree Works',
+    short_name: 'Gradsby',
     // First version with every API and CSS feature used here.
     minimum_chrome_version: '117',
     description:
@@ -18,7 +18,7 @@ export default defineConfig({
     },
   },
   hooks: {
-    // WXT turns runtime content script matches into required host access. Leeway asks per site.
+    // WXT turns runtime content script matches into required host access. Gradsby asks per site.
     'build:manifestGenerated': (_, manifest) => {
       delete manifest.host_permissions;
     },

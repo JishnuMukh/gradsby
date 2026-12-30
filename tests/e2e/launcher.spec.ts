@@ -36,7 +36,7 @@ test('reads an audit page and opens it in the planner without personal details',
 }) => {
   const campus = await openCampusPage(context, FIXTURE);
   const opened = context.waitForEvent('page');
-  await campus.getByRole('button', { name: 'Open in Leeway' }).click();
+  await campus.getByRole('button', { name: 'Open in Gradsby' }).click();
   const planner = await opened;
   await expect(planner).toHaveURL(`chrome-extension://${extensionId}/planner.html`);
   await expect(planner.getByRole('radio', { name: /Standard/ })).toBeChecked();
@@ -66,7 +66,7 @@ test('sits below a heading that shares its line with page icons, and reads that 
       '<div style="display:flex"><h1 style="flex:1">Worksheets</h1><div><button>Print</button></div></div>',
     ),
   );
-  const button = campus.getByRole('button', { name: 'Open in Leeway' });
+  const button = campus.getByRole('button', { name: 'Open in Gradsby' });
   const heading = await campus.getByRole('heading', { name: 'Worksheets' }).boundingBox();
   const place = await button.boundingBox();
   expect(place?.y).toBeGreaterThanOrEqual((heading?.y ?? 0) + (heading?.height ?? 0));
@@ -97,7 +97,7 @@ test('looks up the courses still needed, only after a click and only at the same
   context.on('request', (request) => {
     if (request.url().startsWith('http')) asked.push(request.url());
   });
-  const button = campus.getByRole('button', { name: 'Open in Leeway' });
+  const button = campus.getByRole('button', { name: 'Open in Gradsby' });
   await campus.waitForTimeout(700);
   expect(asked).toEqual([]);
 
@@ -139,7 +139,7 @@ test('still opens the plan when the site does not give course details', async ({
     return route.fulfill({ status: 404, body: 'Not found' });
   });
   const opened = context.waitForEvent('page');
-  await campus.getByRole('button', { name: 'Open in Leeway' }).click();
+  await campus.getByRole('button', { name: 'Open in Gradsby' }).click();
   const planner = await opened;
   await expect(planner.getByRole('radio', { name: /Standard/ })).toBeChecked();
   await expect(planner.getByRole('region', { name: 'Notes from reading' })).toContainText(
@@ -208,7 +208,7 @@ test('asks about a grade it cannot read, and remembers the answer after another 
      <p>Still needed:</p><p>1 Class in CS 301</p></main>`,
   );
   const opened = context.waitForEvent('page');
-  await campus.getByRole('button', { name: 'Open in Leeway' }).click();
+  await campus.getByRole('button', { name: 'Open in Gradsby' }).click();
   const planner = await opened;
   await expect(planner).toHaveURL(`chrome-extension://${extensionId}/planner.html`);
   await expect(planner.getByText('for STAT 200 in Fall 2024. Did you pass it?')).toBeVisible();
@@ -218,7 +218,7 @@ test('asks about a grade it cannot read, and remembers the answer after another 
   await expect(planner.getByRole('region', { name: 'Last change' })).toBeFocused();
 
   await campus.bringToFront();
-  await campus.getByRole('button', { name: 'Open in Leeway' }).click();
+  await campus.getByRole('button', { name: 'Open in Gradsby' }).click();
   await expect(planner.getByRole('radio', { name: /Standard/ })).toBeChecked();
   await expect(planner.getByText('Did you pass it?')).toHaveCount(0);
   await expect(planner.getByRole('banner')).toContainText('93 earned');
@@ -227,7 +227,7 @@ test('asks about a grade it cannot read, and remembers the answer after another 
 test('stays off campus pages that are not audits', async ({ context }) => {
   const page = await openCampusPage(context, '<main><h1>Library hours</h1></main>');
   await page.waitForTimeout(1000);
-  await expect(page.locator('#leeway-launcher')).toHaveCount(0);
+  await expect(page.locator('#gradsby-launcher')).toHaveCount(0);
 });
 
 test('popup shows the empty state and opens the sample', async ({
@@ -283,22 +283,22 @@ const savedSource = (context: BrowserContext) =>
 test('a script on the campus page cannot press the button', async ({ context, extensionId }) => {
   await pasteCourses(context, extensionId);
   const campus = await openCampusPage(context, FIXTURE);
-  await expect(campus.getByRole('button', { name: 'Open in Leeway' })).toBeVisible();
+  await expect(campus.getByRole('button', { name: 'Open in Gradsby' })).toBeVisible();
   const pages = context.pages().length;
   await campus.evaluate(() => {
-    const root = document.getElementById('leeway-launcher')?.shadowRoot;
+    const root = document.getElementById('gradsby-launcher')?.shadowRoot;
     for (const button of root?.querySelectorAll('button') ?? []) button.click();
   });
   await campus.waitForTimeout(1000);
   expect(await savedSource(context)).toBe('manual');
   expect(context.pages()).toHaveLength(pages);
-  await expect(campus.getByRole('button', { name: 'Open in Leeway' })).toBeVisible();
+  await expect(campus.getByRole('button', { name: 'Open in Gradsby' })).toBeVisible();
 });
 
 test('the page button asks before replacing a different plan', async ({ context, extensionId }) => {
   await pasteCourses(context, extensionId);
   const campus = await openCampusPage(context, FIXTURE);
-  const open = campus.getByRole('button', { name: 'Open in Leeway' });
+  const open = campus.getByRole('button', { name: 'Open in Gradsby' });
   await open.click();
   await expect(campus.getByText('This replaces the courses and plan you have saved')).toBeVisible();
   await expect(campus.getByRole('button', { name: 'Keep it' })).toBeFocused();

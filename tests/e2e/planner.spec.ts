@@ -130,7 +130,7 @@ test('exports JSON that imports back to the same plan', async ({ planner }) => {
   const pending = planner.waitForEvent('download');
   await planner.getByRole('button', { name: 'Save plan' }).click();
   const file = await (await pending).path();
-  expect(readFileSync(file, 'utf8')).toContain('leeway-workspace');
+  expect(readFileSync(file, 'utf8')).toContain('gradsby-workspace');
   await planner.getByLabel('Open saved plan').setInputFiles(file);
   await expect(planner.getByRole('dialog')).toHaveCount(0);
   await expect(planner.getByRole('radio', { name: /Standard.*\$34,609/ })).toBeChecked();

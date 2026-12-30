@@ -20,7 +20,7 @@ export async function readAudit(tabId: number, replace: boolean): Promise<ReadAu
     if (parsed.status === 'saved') await reloadOpenPlanner();
     return parsed;
   } catch (error) {
-    console.error('Leeway could not read the page', error);
+    console.error('Gradsby could not read the page', error);
     return {
       status: 'failed',
       errors: ['Chrome did not allow reading this page. Reload it, then try again.'],
@@ -40,7 +40,7 @@ export async function exportData(): Promise<boolean> {
   const text =
     tuition && aid
       ? serializeWorkspace({
-          format: 'leeway-workspace',
+          format: 'gradsby-workspace',
           version: 1,
           audit,
           tuition,
@@ -51,7 +51,7 @@ export async function exportData(): Promise<boolean> {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = `leeway-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = `gradsby-${new Date().toISOString().slice(0, 10)}.json`;
   link.click();
   // Revoking in the same task can cancel the download.
   setTimeout(() => URL.revokeObjectURL(url), 10_000);

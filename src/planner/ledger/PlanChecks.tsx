@@ -60,7 +60,7 @@ function gradeChecks(audit: DegreeAudit, onAnswer: PlanChecksProps['onAnswer']):
       key: `unclear-${id}`,
       text: many
         ? `${id}${term}`
-        : `The audit has no grade Leeway can read for ${id}${term}. Did you pass it?`,
+        : `The audit has no grade Gradsby can read for ${id}${term}. Did you pass it?`,
       actions: [
         { label: 'Passed', subject: id, run: () => onAnswer([id], true) },
         { label: 'Not passed', subject: id, run: () => onAnswer([id], false) },
@@ -70,7 +70,7 @@ function gradeChecks(audit: DegreeAudit, onAnswer: PlanChecksProps['onAnswer']):
   if (!many) return questions;
   const all: Check = {
     key: 'unclear-all',
-    text: `${open.length} courses have no grade Leeway can read. If you passed all of them, answer once.`,
+    text: `${open.length} courses have no grade Gradsby can read. If you passed all of them, answer once.`,
     actions: [
       {
         label: 'Passed all',
@@ -109,7 +109,7 @@ function auditChecks(props: PlanChecksProps): Check[] {
         <>
           The courses in this plan add up to <span className="figure">{surplus}</span> more credits
           than your degree needs, so this plan may be too long and cost too much. Some courses carry
-          fewer credits than Leeway assumed, and one course can meet two requirements. Select a
+          fewer credits than Gradsby assumed, and one course can meet two requirements. Select a
           course to correct its credits, or choose Not needed.
         </>
       ),

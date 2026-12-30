@@ -79,7 +79,7 @@ function parse(doc: Document, now: Date, catalog?: Catalog): ParseResult {
   const earned = earnedCredits({ applied, inProgress }, taken);
   if (QUARTERS.test(textOf(doc.body))) {
     book.warnings.add(
-      'This audit lists winter or quarter terms. Leeway plans semesters, so its dates and costs will be wrong for a school on quarters.',
+      'This audit lists winter or quarter terms. Gradsby plans semesters, so its dates and costs will be wrong for a school on quarters.',
     );
   }
   const edges = book.finishEdges();

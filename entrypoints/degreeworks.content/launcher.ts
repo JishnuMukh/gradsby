@@ -1,6 +1,6 @@
 import { LAUNCHER_CSS } from './style';
 
-export const HOST_ID = 'leeway-launcher';
+export const HOST_ID = 'gradsby-launcher';
 
 export interface Launcher {
   host: HTMLElement;
@@ -49,10 +49,10 @@ export function createLauncher(handlers: LauncherHandlers): Launcher {
 
   const bar = element('div', 'bar');
   bar.setAttribute('role', 'group');
-  bar.setAttribute('aria-label', 'Leeway');
-  const open = labelled('open', 'Open in Leeway');
+  bar.setAttribute('aria-label', 'Gradsby');
+  const open = labelled('open', 'Open in Gradsby');
   const dismiss = labelled('dismiss', 'Hide');
-  dismiss.setAttribute('aria-label', 'Hide the Leeway button on this page');
+  dismiss.setAttribute('aria-label', 'Hide the Gradsby button on this page');
   const status = element('p', 'status');
   status.setAttribute('role', 'status');
 
@@ -95,7 +95,7 @@ export function createLauncher(handlers: LauncherHandlers): Launcher {
     // The plan is not named here, because the campus page can read this text.
     askToReplace: () => {
       status.textContent =
-        'This replaces the courses and plan you have saved in Leeway. Your prices and aid settings stay.';
+        'This replaces the courses and plan you have saved in Gradsby. Your prices and aid settings stay.';
       choice.hidden = false;
       keep.focus();
     },

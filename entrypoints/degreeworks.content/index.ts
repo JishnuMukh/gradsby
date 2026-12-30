@@ -39,7 +39,7 @@ async function readAndSave(
     await auditItem.setValue(carryOverEdits(latest, audit));
     return { status: 'saved', warnings };
   } catch (error) {
-    console.error('Leeway could not save the audit', error);
+    console.error('Gradsby could not save the audit', error);
     return {
       status: 'failed',
       errors: ['The audit was read but could not be saved. Reload the page and try again.'],
@@ -65,8 +65,8 @@ async function openFromPage(launcher: Launcher, replace: boolean): Promise<void>
     launcher.showStatus('');
     await browser.runtime.sendMessage({ type: 'open-planner' } satisfies Message);
   } catch (error) {
-    console.error('Leeway could not open the planner', error);
-    launcher.showStatus('Leeway was updated. Reload this page, then try again.');
+    console.error('Gradsby could not open the planner', error);
+    launcher.showStatus('Gradsby was updated. Reload this page, then try again.');
   } finally {
     launcher.setBusy(false);
   }

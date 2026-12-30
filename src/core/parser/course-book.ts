@@ -131,7 +131,7 @@ export class CourseBook {
     );
     for (const { id } of open) {
       this.addForPopup(
-        `${id} has no grade Leeway can read. The planner asks whether you passed it.`,
+        `${id} has no grade Gradsby can read. The planner asks whether you passed it.`,
       );
     }
     return open;
@@ -314,7 +314,7 @@ export class CourseBook {
     }
     if (conditional.length > 0) {
       this.warnings.add(
-        `${shorten(conditional.join(', '), 200)}: Degree Works also lists a placement or milestone rule that Leeway cannot check. Look it up in your catalog.`,
+        `${shorten(conditional.join(', '), 200)}: Degree Works also lists a placement or milestone rule that Gradsby cannot check. Look it up in your catalog.`,
       );
     }
     if (unreadable.length > 0) {

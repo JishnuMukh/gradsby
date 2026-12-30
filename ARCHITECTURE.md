@@ -3,7 +3,7 @@
 ## Data flow
 
 ```
- campus audit page                       Leeway popup
+ campus audit page                       Gradsby popup
         |                                       |
         |   activeTab + scripting, on click     |
         |<--------------------------------------+
@@ -31,7 +31,7 @@
  background service worker: registers the content script on allowed campuses, opens the planner
 ```
 
-The only requests Leeway makes go from the content script to the campus site it runs on, one per
+The only requests Gradsby makes go from the content script to the campus site it runs on, one per
 remaining course, after the student chooses to read the audit. They carry a course code. Parsing, planning and cost math are plain functions in `src/core`, so they
 run in Vitest without Chrome.
 

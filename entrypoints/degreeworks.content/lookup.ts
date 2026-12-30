@@ -47,7 +47,7 @@ export async function lookUpCourses(codes: readonly string[]): Promise<Catalog> 
         if (details) courses.set(code, details);
       } catch (error) {
         failures += 1;
-        console.warn(`Leeway could not look up ${code}`, error);
+        console.warn(`Gradsby could not look up ${code}`, error);
       }
     }
   }
