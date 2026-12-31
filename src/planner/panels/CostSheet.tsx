@@ -74,7 +74,7 @@ function SchoolLookup({ tuition, onChange }: Pick<CostSheetProps, 'tuition' | 'o
       <input
         id={`${listId}-input`}
         list={listId}
-        className="mt-1 h-8 w-full rounded-md border border-rule-strong bg-sheet px-2"
+        className="mt-1 h-9 w-full rounded-md border border-rule-strong bg-sheet px-2"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />

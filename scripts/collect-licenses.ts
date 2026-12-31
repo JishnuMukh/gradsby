@@ -31,7 +31,7 @@ for (let name = queue.shift(); name; name = queue.shift()) {
 }
 
 const rule = `\n\n${'-'.repeat(72)}\n\n`;
-const intro = 'Leeway for Degree Works includes these open source packages.';
+const intro = 'Gradsby for Degree Works includes these open source packages.';
 const sections = [...found].sort(([a], [b]) => a.localeCompare(b)).map(([, section]) => section);
 writeFileSync(TARGET, `${[intro, ...sections].join(rule)}\n`);
 console.log(`${found.size} licenses written to ${TARGET}`);

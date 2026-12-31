@@ -1,6 +1,6 @@
 import { LAUNCHER_CSS } from './style';
 
-export const HOST_ID = 'leeway-launcher';
+export const HOST_ID = 'gradsby-launcher';
 
 export interface Launcher {
   host: HTMLElement;
@@ -49,10 +49,10 @@ export function createLauncher(handlers: LauncherHandlers): Launcher {
 
   const bar = element('div', 'bar');
   bar.setAttribute('role', 'group');
-  bar.setAttribute('aria-label', 'Leeway');
-  const open = labelled('open', 'Open in Leeway');
+  bar.setAttribute('aria-label', 'Gradsby');
+  const open = labelled('open', 'Open in Gradsby');
   const dismiss = labelled('dismiss', 'Hide');
-  dismiss.setAttribute('aria-label', 'Hide the Leeway button on this page');
+  dismiss.setAttribute('aria-label', 'Hide the Gradsby button on this page');
   const status = element('p', 'status');
   status.setAttribute('role', 'status');
 
@@ -95,16 +95,26 @@ export function createLauncher(handlers: LauncherHandlers): Launcher {
     // The plan is not named here, because the campus page can read this text.
     askToReplace: () => {
       status.textContent =
-        'This replaces the courses and plan you have saved in Leeway. Your prices and aid settings stay.';
+        'This replaces the courses and plan you have saved in Gradsby. Your prices and aid settings stay.';
       choice.hidden = false;
       keep.focus();
     },
   };
 }
 
+/** Some schools share the heading's line with print and menu icons, which the button would squeeze. */
+function headingRow(heading: Element): Element {
+  const parent = heading.parentElement;
+  if (!parent || parent.childElementCount < 2) return heading;
+  const { display, flexDirection } = getComputedStyle(parent);
+  return display.endsWith('flex') && flexDirection.startsWith('row') ? parent : heading;
+}
+
 /** Puts the button under the page heading when there is one, otherwise in the corner. */
 export function placeLauncher(host: HTMLElement): void {
-  const anchor = document.querySelector('#main-content h1, main h1, [role="main"] h1');
+  const heading = document.querySelector('#main-content h1, main h1, [role="main"] h1');
+  // Once placed under a plain heading, the button is a second child and must not change the answer.
+  const anchor = heading && (heading.nextElementSibling === host ? heading : headingRow(heading));
   const target = anchor?.parentElement;
   host.toggleAttribute('data-floating', !target);
   if (anchor && target) {

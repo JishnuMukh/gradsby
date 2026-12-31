@@ -36,6 +36,20 @@ describe('packPlan', () => {
     expect(creditsByTerm(audit, plan.terms)[1]).toBe(6);
   });
 
+  it('runs lower-numbered courses first and spreads open electives when nothing else decides', () => {
+    const elective = (id: string) => course(id, { code: 'Elective', placeholder: true });
+    const audit = makeAudit([
+      ...['e1', 'e2', 'e3'].map(elective),
+      ...['AB 480', 'ZZ 101', 'MM 390', 'CC 210', 'DD 350', 'AB 220'].map((id) => course(id)),
+    ]);
+    const plan = packPlan(audit, limits({ maxCreditsPerTerm: 9 }));
+    expect(plan.terms.map(({ courseIds }) => [...courseIds].sort())).toEqual([
+      ['AB 220', 'ZZ 101', 'e1'],
+      ['CC 210', 'DD 350', 'e2'],
+      ['AB 480', 'MM 390', 'e3'],
+    ]);
+  });
+
   it('waits for the offered season, keeping the empty term between', () => {
     const audit = makeAudit([course('A', { offered: ['Fall'] })]);
     expect(packPlan(audit, limits()).terms).toEqual([

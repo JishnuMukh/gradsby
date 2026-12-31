@@ -63,12 +63,12 @@ export function PlanToolbar(props: PlanToolbarProps) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-rule border-b px-4 py-2">
+    <div className="panel flex flex-wrap items-center gap-x-2.5 gap-y-2 p-2 text-[12px] roomy:gap-x-4 roomy:text-[13px]">
       <Segmented label="Map layout" value={mode} options={MODES} onChange={onMode} />
-      <label className="flex items-center gap-2">
+      <label className="flex items-center gap-1.5 roomy:gap-2">
         Start
         <select
-          className="h-8 rounded-md border border-rule-strong bg-sheet px-1.5"
+          className="h-9 rounded-md border border-rule-strong bg-sheet px-2"
           value={termKey(startTerm)}
           onChange={(event) => onStart(termFromKey(event.target.value))}
         >
@@ -79,25 +79,25 @@ export function PlanToolbar(props: PlanToolbarProps) {
           ))}
         </select>
       </label>
-      <fieldset className="flex items-center gap-2">
+      <fieldset className="flex items-center gap-1.5 roomy:gap-2">
         <legend className="sr-only">Graduation date</legend>
-        <span>Graduate by</span>
-        <span className="flex h-8 items-stretch rounded-md border border-rule-strong bg-sheet">
+        <span className="font-semibold">Graduate by</span>
+        <span className="flex h-9 items-stretch overflow-clip rounded-md bg-ink text-sheet">
           <button
             type="button"
-            className="w-8 hover:bg-well disabled:opacity-40"
+            className="w-7 text-[17px] roomy:w-8 hover:bg-sheet/20 focus-visible:-outline-offset-4 focus-visible:outline-accent disabled:opacity-45"
             aria-label={`Graduate by ${finishLabel(earlier)}, one term earlier`}
             disabled={compareTerms(earlier, startTerm) < 0}
             onClick={() => constrain({ targetTerm: earlier })}
           >
             −
           </button>
-          <output className="figure flex w-20 items-center justify-center border-rule border-x font-semibold">
+          <output className="figure flex w-[84px] items-center justify-center font-bold font-display text-[17px]">
             {finishLabel(finish)}
           </output>
           <button
             type="button"
-            className="w-8 hover:bg-well"
+            className="w-7 text-[17px] roomy:w-8 hover:bg-sheet/20 focus-visible:-outline-offset-4 focus-visible:outline-accent"
             aria-label="One term later"
             onClick={() => constrain({ targetTerm: stepTerm(finish, 1, allowSummer) })}
           >
@@ -105,10 +105,10 @@ export function PlanToolbar(props: PlanToolbarProps) {
           </button>
         </span>
       </fieldset>
-      <label className="flex items-center gap-2">
+      <label className="flex items-center gap-1.5 roomy:gap-2">
         Credit limit
         <select
-          className="figure h-8 rounded-md border border-rule-strong bg-sheet px-1.5"
+          className="figure h-9 rounded-md border border-rule-strong bg-sheet px-2"
           value={cap}
           onChange={(event) => constrain({ maxCreditsPerTerm: Number(event.target.value) })}
         >

@@ -217,8 +217,8 @@ export function CostLedger({ scenarios, active, showEarnings }: CostLedgerProps)
   const [view, setView] = useState<LedgerView>('term');
   return (
     <section aria-labelledby="ledger-title">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 id="ledger-title" className="font-bold font-display text-[15px]">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 id="ledger-title" className="font-bold font-display text-[19px] tracking-tight">
           Cost of this plan
         </h2>
         <Segmented label="Ledger view" value={view} options={VIEWS} onChange={setView} />

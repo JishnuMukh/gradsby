@@ -47,7 +47,7 @@ export function DataSheet(props: DataSheetProps) {
       label: SCENARIO_NAMES[scenario.id],
       cost,
     }));
-    download('leeway-costs.csv', 'text/csv', costsToCsv(rows));
+    download('gradsby-costs.csv', 'text/csv', costsToCsv(rows));
   }
 
   return (
@@ -56,7 +56,7 @@ export function DataSheet(props: DataSheetProps) {
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={() =>
-              download('leeway.json', 'application/json', serializeWorkspace(toWorkspace(state)))
+              download('gradsby.json', 'application/json', serializeWorkspace(toWorkspace(state)))
             }
           >
             Save plan
@@ -65,7 +65,7 @@ export function DataSheet(props: DataSheetProps) {
           <Button
             onClick={() =>
               download(
-                'leeway.ics',
+                'gradsby.ics',
                 'text/calendar',
                 planToIcs(state.audit, view.active.scenario, new Date()),
               )
@@ -93,7 +93,7 @@ export function DataSheet(props: DataSheetProps) {
           name, student ID and GPA are not saved.
         </p>
         {confirming ? (
-          <div className="mt-3 border border-stop bg-stop-wash p-3">
+          <div className="mt-3 rounded-md bg-stop-wash p-4">
             <p>Delete the saved audit, plan, rates and settings? This cannot be undone.</p>
             <div className="mt-2 flex gap-2">
               <Button variant="danger" onClick={() => void onWipe()}>

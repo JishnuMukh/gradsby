@@ -59,7 +59,9 @@ interface PlanMapProps {
 
 const HINT_ID = 'map-keys';
 const NODE_TYPES = { course: CourseNode, term: TermNode };
-const MARGIN = 16;
+/** Lines the first column up with the panels above and below the map. */
+const MARGIN = 20;
+const TOP = 2;
 /** Below this the course titles stop being readable, so a long plan scrolls instead. */
 const READABLE_ZOOM = 0.8;
 const MIN_ZOOM = 0.35;
@@ -202,10 +204,10 @@ export function PlanMap(props: PlanMapProps) {
       if (!box || layout.width === 0) return;
       const fit = Math.min(
         (box.width - MARGIN * 2) / layout.width,
-        (box.height - MARGIN * 2) / layout.height,
+        (box.height - TOP * 2) / layout.height,
       );
       const zoom = Math.min(1.05, Math.max(smallest, fit));
-      void flow.setViewport({ x: MARGIN, y: MARGIN, zoom }, { duration: 200 });
+      void flow.setViewport({ x: MARGIN, y: TOP, zoom }, { duration: 200 });
     },
     [flow, layout.width, layout.height],
   );

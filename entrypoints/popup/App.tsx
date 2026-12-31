@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { auditName, type DegreeAudit } from '../../src/core/schema';
+import { auditName, type DegreeAudit, remainingCourses } from '../../src/core/schema';
+import { plural } from '../../src/planner/format';
 import { useAppliedTheme } from '../../src/planner/theme';
 import { Button, CheckField } from '../../src/planner/ui/controls';
 import { ReplaceCheck } from '../../src/planner/ui/ReplaceCheck';
@@ -21,7 +22,7 @@ type Primary = 'read' | 'open' | 'sample';
 
 const STEPS = [
   'Sign in to Degree Works and open your audit.',
-  'Click the Leeway icon on that page.',
+  'Click the Gradsby icon on that page.',
   'Choose Read this audit.',
 ];
 
@@ -71,84 +72,114 @@ export function App({ initialAudit, page, theme }: AppProps) {
   const actions = available.sort((a, b) => Number(b.name === primary) - Number(a.name === primary));
 
   return (
-    <main className="w-[340px] px-4 pb-4">
-      <header className="-mx-4 border-rule border-b px-4 py-3">
+    // Chrome cuts a popup off at 600px. The panel scrolls before that happens.
+    <main className="flex max-h-[600px] w-[360px] flex-col bg-(image:--scene-popup) bg-[length:360px_600px] bg-sea">
+      <div className="on-scene shrink-0 px-4 pt-3.5">
         <Wordmark />
-      </header>
-      <div className="mt-4">
         {audit ? (
-          <AuditSummary audit={audit} />
+          <p className="mt-3 mb-4 font-bold font-display text-[28px] leading-none tracking-[-0.035em]">
+            {plural(remainingCourses(audit).length, 'course')} to plan
+          </p>
         ) : (
-          <Welcome onAudit={page?.looksLikeAudit === true} />
+          <h2 className="mt-3.5 mb-5 max-w-[210px] font-bold font-display text-[29px] leading-none tracking-[-0.035em]">
+            See what each graduation date costs
+          </h2>
         )}
       </div>
 
-      <div aria-live="polite">{reply ? <ReadResult reply={reply} /> : null}</div>
-      {asking && audit && page ? (
-        <ReplaceCheck
-          name={auditName(audit)}
-          note="Your prices and aid settings stay."
-          onReplace={() => void read(page.tabId, true)}
-          onKeep={() => setReply(null)}
-        />
-      ) : null}
+      <div className="panel relative mx-3 min-h-0 overflow-y-auto p-4">
+        {audit ? (
+          <AuditSummary audit={audit} />
+        ) : (
+          <NextStep onAudit={page?.looksLikeAudit === true} />
+        )}
 
-      <div className={asking ? 'hidden' : 'mt-4 flex flex-wrap gap-2'}>
-        {actions.map((action) => (
-          <Button
-            key={action.name}
-            variant={action.name === primary ? 'primary' : 'plain'}
-            className={action.name === primary ? 'basis-full' : 'flex-1'}
-            disabled={busy}
-            onClick={() => void action.run()}
-          >
-            {action.label}
-          </Button>
-        ))}
+        <div aria-live="polite">{reply ? <ReadResult reply={reply} /> : null}</div>
+        {asking && audit && page ? (
+          <ReplaceCheck
+            name={auditName(audit)}
+            note="Your prices and aid settings stay."
+            onReplace={() => void read(page.tabId, true)}
+            onKeep={() => setReply(null)}
+          />
+        ) : null}
+
+        <div className={asking ? 'hidden' : 'mt-4 flex flex-wrap gap-2'}>
+          {actions.map((action) => (
+            <Button
+              key={action.name}
+              variant={action.name === primary ? 'primary' : 'plain'}
+              className={
+                action.name === primary
+                  ? 'h-11 basis-full text-[15px] disabled:cursor-progress disabled:opacity-100'
+                  : 'flex-1'
+              }
+              disabled={busy}
+              onClick={() => void action.run()}
+            >
+              {action.label}
+            </Button>
+          ))}
+        </div>
+
+        {page?.edu ? <LauncherToggle edu={page.edu} enabled={page.launcherEnabled} /> : null}
       </div>
 
-      {page?.edu ? <LauncherToggle edu={page.edu} enabled={page.launcherEnabled} /> : null}
-
-      {audit ? (
-        <DataControls
-          onExport={async () => {
-            setNotice((await exportData()) ? 'Exported.' : 'There is no saved audit to export.');
-          }}
-          onClear={async () => {
-            await clearData();
-            setAudit(null);
-            setReply(null);
-            setNotice('Local data cleared.');
-          }}
-        />
-      ) : null}
-      <p role="status" className="mt-2 text-[12px] text-ink-2 empty:hidden">
-        {notice}
-      </p>
-
-      <footer className="mt-2 border-rule border-t pt-3 text-[12px] text-ink-2">
-        Not affiliated with Ellucian or any university. Data stays on this device.
-      </footer>
+      <div className="on-scene mt-3 shrink-0 bg-deck-strong px-4 pt-1.5 pb-3">
+        {audit ? (
+          <DataControls
+            onExport={async () => {
+              setNotice((await exportData()) ? 'Exported.' : 'There is no saved audit to export.');
+            }}
+            onClear={async () => {
+              await clearData();
+              setAudit(null);
+              setReply(null);
+              setNotice('Local data cleared.');
+            }}
+          />
+        ) : null}
+        <p role="status" className="mt-1 font-semibold empty:hidden">
+          {notice}
+        </p>
+        <footer className="mt-1 text-[12px] text-foam-2">
+          Not affiliated with Ellucian or any university. Your audit and plan stay on this device.
+        </footer>
+      </div>
     </main>
   );
 }
 
-function Welcome({ onAudit }: { onAudit: boolean }) {
+function NextStep({ onAudit }: { onAudit: boolean }) {
+  if (onAudit) {
+    return (
+      <>
+        <p className="text-[15px]">This page looks like a degree audit. Read it to start a plan.</p>
+        <p className="mt-2 text-ink-2">
+          Gradsby also asks Degree Works for the credits and prerequisites of courses you still
+          need.
+        </p>
+      </>
+    );
+  }
   return (
-    <section>
-      <h2 className="text-balance font-bold font-display text-[20px] leading-tight tracking-tight">
-        See what each graduation date costs
-      </h2>
-      {onAudit ? (
-        <p className="mt-2">This page looks like a degree audit. Read it to start a plan.</p>
-      ) : (
-        <ol className="mt-3 list-decimal space-y-1 pl-5">
-          {STEPS.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-      )}
-    </section>
+    <ol>
+      {STEPS.map((step, index) => (
+        <li key={step} className="group relative flex gap-3 pb-3 last:pb-0">
+          <span
+            aria-hidden="true"
+            className="absolute top-6 bottom-0 left-[11px] w-0.5 bg-ink group-last:hidden"
+          />
+          <span
+            aria-hidden="true"
+            className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink font-bold font-display text-[13px] text-sheet group-last:bg-accent group-last:text-accent-ink"
+          >
+            {index + 1}
+          </span>
+          <span className="pt-0.5">{step}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -156,17 +187,18 @@ function ReadResult({ reply }: { reply: ReadAuditReply }) {
   if (reply.status === 'replaces') return null;
   if (reply.status === 'failed') {
     return (
-      <p className="mt-3 border border-stop bg-stop-wash p-2 text-stop">{reply.errors.join(' ')}</p>
+      <p className="mt-3 rounded-md bg-stop-wash px-3 py-2 text-stop">{reply.errors.join(' ')}</p>
     );
   }
-  if (reply.warnings.length === 0) return <p className="mt-3 text-gain">Audit saved.</p>;
+  if (reply.warnings.length === 0)
+    return <p className="mt-3 font-semibold text-gain">Audit saved.</p>;
   return (
-    <details className="mt-3 border border-warn bg-warn-wash p-2 text-warn">
-      <summary>
+    <details className="mt-3 rounded-md bg-warn-wash px-3 py-2 text-warn">
+      <summary className="font-semibold">
         Audit saved. <span className="figure">{reply.warnings.length}</span>{' '}
         {reply.warnings.length === 1 ? 'note' : 'notes'} to check
       </summary>
-      <ul className="mt-2 max-h-40 list-disc space-y-1 overflow-y-auto pl-4">
+      <ul className="mt-2 max-h-24 list-disc space-y-1 overflow-y-auto pl-4">
         {reply.warnings.map((warning) => (
           <li key={warning}>{warning}</li>
         ))}
@@ -197,19 +229,19 @@ function LauncherToggle({
       if (done) setOn(next);
       else if (!next) setFailed(true);
     } catch (error) {
-      console.error('Leeway could not change site access', error);
+      console.error('Gradsby could not change site access', error);
       setFailed(true);
     }
   }
 
   return (
-    <div className="mt-3 border-rule border-t pt-1">
+    <div className="mt-3.5 -mb-1.5 border-rule border-t pt-2">
       <CheckField
         checked={on}
         onChange={(next) => void change(next)}
         label={
           <>
-            Always show the Leeway button on{' '}
+            Always show the Gradsby button on{' '}
             <span className="figure block break-all">{edu.host}</span>
           </>
         }
@@ -232,10 +264,12 @@ function DataControls({
 }) {
   const [confirming, setConfirming] = useState(false);
   return (
-    <div className="mt-2 border-rule border-t pt-2">
+    <div>
       {confirming ? (
-        <fieldset>
-          <legend>Delete the saved audit, costs and plan from this device?</legend>
+        <fieldset className="pt-1.5 pb-1">
+          <legend className="font-semibold">
+            Delete the saved audit, costs and plan from this device?
+          </legend>
           <div className="mt-2 flex gap-2">
             <Button variant="danger" onClick={() => void onClear()}>
               Delete data
@@ -246,7 +280,8 @@ function DataControls({
           </div>
         </fieldset>
       ) : (
-        <div className="-mx-3 flex justify-between">
+        // These buttons sit on the picture, so they take its text and hover colours.
+        <div className="-mx-3.5 flex justify-between [--ink:var(--foam)] [--rule:var(--deck-strong)] [--well:var(--deck)]">
           <Button variant="quiet" onClick={() => void onExport()}>
             Export data
           </Button>

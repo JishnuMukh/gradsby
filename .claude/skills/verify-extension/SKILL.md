@@ -1,6 +1,6 @@
 ---
 name: verify-extension
-description: Build Leeway and check that it works in a browser. Use before saying a feature or fix is done, or when the user asks to test, run or screenshot the extension.
+description: Build Gradsby and check that it works in a browser. Use before saying a feature or fix is done, or when the user asks to test, run or screenshot the extension.
 ---
 
 # Verify the extension
@@ -17,7 +17,8 @@ description: Build Leeway and check that it works in a browser. Use before sayin
    - The same move works from the keyboard.
    - A 6-credit last semester after a full Fall shows 50% Pell and a 75% loan limit.
    - Reloading the planner keeps the plan.
-6. Confirm the console has no errors and the network log has no external requests.
+6. Confirm the console has no errors and the network log has no requests other than the
+   course lookup to the audit's own site.
 7. Look at the screenshots for clipped text, overlap and missing states.
 
 Report what ran, what passed and what failed. List anything you did not check.

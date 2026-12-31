@@ -17,21 +17,25 @@ export function ChangeBar({ status, canUndo, canReset, onUndo, onReset }: Change
       id={CHANGE_BAR_ID}
       tabIndex={-1}
       aria-label="Last change"
-      className="outline-none flex min-h-10 items-center justify-between gap-4 border-rule border-t px-4 py-1"
+      className="flex min-h-11 items-center justify-between gap-4 px-4 py-1 outline-none"
     >
       {status ? null : (
-        <p className="text-ink-2">Select a course to trace or correct it. Drag it to move it.</p>
+        <p className="text-foam-2">Select a course to trace or correct it. Drag it to move it.</p>
       )}
-      <p role="status" className="empty:hidden">
+      <p role="status" className="font-semibold empty:hidden">
         {status}
       </p>
       <span className="flex shrink-0 gap-2">
         {canReset ? (
-          <Button variant="quiet" onClick={onReset}>
+          <Button variant="float" onClick={onReset}>
             Discard custom plan
           </Button>
         ) : null}
-        {canUndo ? <Button onClick={onUndo}>Undo</Button> : null}
+        {canUndo ? (
+          <Button variant="float" onClick={onUndo}>
+            Undo
+          </Button>
+        ) : null}
       </span>
     </section>
   );

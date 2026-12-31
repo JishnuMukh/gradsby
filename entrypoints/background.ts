@@ -19,7 +19,7 @@ export default defineBackground(() => {
       openPlanner({}, { reload: true }).then(
         () => sendResponse({ opened: true }),
         (error: unknown) => {
-          console.error('Leeway could not open the planner', error);
+          console.error('Gradsby could not open the planner', error);
           sendResponse({ opened: false });
         },
       );

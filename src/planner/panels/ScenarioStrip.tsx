@@ -1,54 +1,40 @@
 import { useId } from 'react';
-import type { ScenarioCost } from '../../core/finance';
-import type { ScenarioPreset } from '../../core/schema';
+import type { ScenarioPreset, Term } from '../../core/schema';
 import type { ScenarioView } from '../derive';
 import { finishLabel, money, plural, SCENARIO_NAMES, signedMoney } from '../format';
+import { type PlanRoute, planRoutes } from '../routes';
 
 interface ScenarioStripProps {
   scenarios: ScenarioView[];
   activeId: ScenarioPreset;
-  fullTimeCredits: number;
+  startTerm: Term;
   onActivate: (id: ScenarioPreset) => void;
 }
 
-const BAR_SCALE = 1.35;
+const FULL_LOAD = 21;
 
-/** One bar per term, as tall as its credits. The rule marks full-time. */
-function LoadProfile({ cost, fullTimeCredits }: { cost: ScenarioCost; fullTimeCredits: number }) {
-  const loads = cost.terms.map((term) => ({
-    key: `${term.term.year}${term.term.season}`,
-    summer: term.term.season === 'Summer',
-    credits: term.credits + term.communityCollegeCredits,
-  }));
-  const height = 21 * BAR_SCALE;
+/** One stop per term on a time scale all plans share. Bigger stops carry more credits. */
+function RouteLine({ route, active }: { route: PlanRoute; active: boolean }) {
+  const line = active ? 'bg-ink' : 'bg-foam';
   return (
-    <svg
-      aria-hidden="true"
-      width={loads.length * 9}
-      height={height}
-      className="hidden shrink-0 overflow-visible wide:block"
-    >
-      {loads.map((load, index) => (
-        <rect
-          key={load.key}
-          x={index * 9}
-          y={height - load.credits * BAR_SCALE}
-          width={6}
-          height={load.credits * BAR_SCALE}
-          fill={load.summer ? 'none' : 'currentColor'}
-          stroke="currentColor"
-          strokeWidth={load.summer ? 1 : 0}
-        />
-      ))}
-      <line
-        x1={-3}
-        x2={loads.length * 9}
-        y1={height - fullTimeCredits * BAR_SCALE}
-        y2={height - fullTimeCredits * BAR_SCALE}
-        stroke="var(--warn)"
-        strokeWidth={1}
+    <span aria-hidden="true" className="relative mx-1.5 mt-3 mb-1 block h-3">
+      <span className={`absolute inset-x-0 top-1/2 h-px -translate-y-1/2 opacity-25 ${line}`} />
+      <span
+        className={`absolute left-0 top-1/2 h-[2px] -translate-y-1/2 ${line}`}
+        style={{ width: `${route.end * 100}%` }}
       />
-    </svg>
+      {route.stops.map((stop, index) => {
+        const size = 5 + (Math.min(stop.credits, FULL_LOAD) / FULL_LOAD) * 5;
+        const last = index === route.stops.length - 1;
+        return (
+          <span
+            key={stop.key}
+            className={`absolute top-1/2 -translate-1/2 rounded-full ${last ? 'size-3 border-2 border-foam bg-accent' : stop.summer ? `border-2 ${active ? 'border-ink bg-sheet' : 'border-foam bg-deck-strong'}` : line}`}
+            style={{ left: `${stop.at * 100}%`, ...(last ? {} : { width: size, height: size }) }}
+          />
+        );
+      })}
+    </span>
   );
 }
 
@@ -68,30 +54,35 @@ function finishText(view: ScenarioView, standard: ScenarioView | undefined): str
   return early && same && view.cost.complete ? `${finish}, no earlier` : finish;
 }
 
-function deltaTone(view: ScenarioView): string {
-  if (!view.cost.complete) return 'text-stop';
+function deltaTone(view: ScenarioView, active: boolean): string {
+  if (!view.cost.complete) return active ? 'text-stop' : 'text-foam-stop';
   const delta = view.comparison?.netDelta ?? 0;
-  if (delta < 0) return 'text-gain';
-  return delta > 0 ? 'text-warn' : 'text-ink-2';
+  if (delta < 0) return active ? 'text-gain' : 'text-foam-gain';
+  if (delta > 0) return active ? 'text-warn' : 'text-foam-warn';
+  return active ? 'text-ink-2' : 'text-foam-2';
 }
 
+const TILE = 'row-span-4 rounded-lg px-3 pt-3 pb-2.5 wide:px-4';
+
 export function ScenarioStrip(props: ScenarioStripProps) {
-  const { scenarios, activeId, fullTimeCredits, onActivate } = props;
+  const { scenarios, activeId, startTerm, onActivate } = props;
   const name = useId();
   const standard = scenarios.find((view) => view.scenario.id === 'standard');
+  const routes = planRoutes(scenarios, startTerm);
   return (
-    <fieldset className="border-rule-strong border-b bg-sheet">
+    <fieldset className="px-3 wide:px-5">
       <legend className="sr-only">Plan to show</legend>
       {/* Shared rows keep every price on one line when a longer name wraps. */}
-      <div className="grid grid-cols-5 grid-rows-[auto_auto_auto]">
-        {scenarios.map((view) => {
+      <div className="grid grid-cols-5 grid-rows-[auto_auto_auto_auto] gap-x-2 wide:gap-x-3">
+        {scenarios.map((view, index) => {
           const active = view.scenario.id === activeId;
           const problems = view.cost.complete ? view.issues.length : 0;
+          const route = routes[index];
           return (
             <label
               key={view.scenario.id}
-              title="Each bar is one term's credits. The line marks full-time."
-              className={`relative row-span-3 grid cursor-pointer grid-rows-subgrid border-rule border-r px-3 pt-2.5 pb-3 last:border-r-0 wide:px-4 has-focus-visible:outline-2 has-focus-visible:outline-ink has-focus-visible:-outline-offset-3 ${active ? 'bg-paper' : 'hover:bg-well'}`}
+              title="One stop per term. Bigger stops carry more credits, and summers are hollow."
+              className={`${TILE} grid cursor-pointer grid-rows-subgrid transition-colors duration-150 has-focus-visible:outline-3 has-focus-visible:outline-foam has-focus-visible:outline-offset-2 ${active ? 'panel ring-3 ring-accent' : 'bg-deck-strong text-foam hover:ring-2 hover:ring-foam-2'}`}
             >
               <input
                 type="radio"
@@ -100,38 +91,37 @@ export function ScenarioStrip(props: ScenarioStripProps) {
                 checked={active}
                 onChange={() => onActivate(view.scenario.id)}
               />
-              <span
-                className={`absolute inset-x-0 -bottom-px h-[3px] ${active ? 'bg-ink' : 'bg-transparent'}`}
-              />
-              <span className="flex items-start justify-between gap-3">
-                <span className="min-w-0">
-                  <span className="block font-bold font-display text-[14px] leading-tight">
-                    {SCENARIO_NAMES[view.scenario.id]}
-                  </span>
-                  <span className="figure block text-[12px] text-ink-2">
-                    {finishText(view, standard)}
-                    {problems > 0 ? (
-                      <span className="text-stop">, {plural(problems, 'problem')}</span>
-                    ) : null}
-                  </span>
+              <span className="min-w-0">
+                <span className="block font-bold font-display text-[15px] leading-tight">
+                  {SCENARIO_NAMES[view.scenario.id]}
                 </span>
-                <LoadProfile cost={view.cost} fullTimeCredits={fullTimeCredits} />
+                <span
+                  className={`figure block text-[13px] ${active ? 'text-ink-2' : 'text-foam-2'}`}
+                >
+                  {finishText(view, standard)}
+                  {problems > 0 ? (
+                    <span className={active ? 'text-stop' : 'text-foam-stop'}>
+                      , {plural(problems, 'problem')}
+                    </span>
+                  ) : null}
+                </span>
               </span>
-              <span className="figure mt-1 block font-semibold text-[19px] tracking-tight">
+              <span className="mt-1 block font-bold font-display text-[24px] leading-tight tracking-tight wide:text-[28px]">
                 {money(view.cost.net)}
               </span>
-              <span className={`figure block text-[12px] ${deltaTone(view)}`}>
+              <span className={`figure block font-medium text-[12px] ${deltaTone(view, active)}`}>
                 {deltaText(view)}
               </span>
+              {route ? <RouteLine route={route} active={active} /> : null}
             </label>
           );
         })}
         {scenarios.some((view) => view.scenario.id === 'custom') ? null : (
-          <div className="row-span-3 px-3 pt-2.5 pb-3 text-ink-2 wide:px-4">
-            <span className="mb-0.5 block font-bold font-display text-[14px] leading-tight">
+          <div className={`${TILE} bg-deck-strong text-foam-2`}>
+            <span className="mb-1 block font-bold font-display text-[15px] text-foam leading-tight">
               Custom
             </span>
-            <span className="block max-w-[26ch] text-[12px]">
+            <span className="block max-w-[26ch] text-[13px]">
               Drag a course or change the finish date to start one.
             </span>
           </div>

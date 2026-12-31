@@ -24,15 +24,15 @@ export function Sheet({ title, open, onClose, children }: SheetProps) {
       ref={ref}
       aria-label={title}
       onClose={onClose}
-      className="m-0 ml-auto h-dvh max-h-none w-[440px] max-w-full border-rule-strong border-l bg-paper p-0 text-ink backdrop:bg-black/35"
+      className="m-0 ml-auto h-dvh max-h-none w-[460px] max-w-full rounded-l-lg bg-sheet p-0 text-ink shadow-panel backdrop:bg-deck"
     >
       {open ? (
         <div className="flex h-full flex-col">
-          <header className="flex items-center justify-between border-rule border-b px-5 py-3">
-            <h2 className="font-bold font-display text-[17px]">{title}</h2>
+          <header className="flex items-center justify-between border-rule border-b px-6 py-4">
+            <h2 className="font-bold font-display text-[22px] tracking-tight">{title}</h2>
             <Button onClick={onClose}>Close</Button>
           </header>
-          <div className="flex-1 overflow-y-auto px-5 pb-8">{children}</div>
+          <div className="flex-1 overflow-y-auto px-6 pb-8">{children}</div>
         </div>
       ) : null}
     </dialog>
@@ -42,7 +42,7 @@ export function Sheet({ title, open, onClose, children }: SheetProps) {
 export function SheetSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-rule border-b py-4 last:border-b-0">
-      <h3 className="mb-1.5 font-bold font-display text-[14px]">{title}</h3>
+      <h3 className="mb-1.5 font-bold font-display text-[15px]">{title}</h3>
       {children}
     </section>
   );

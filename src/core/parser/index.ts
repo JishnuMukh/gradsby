@@ -1,3 +1,4 @@
+export { type Catalog, type CourseDetails, readCourseReply } from './catalog';
 export { typedCode } from './codes';
 export { parsePastedCourses } from './paste';
 export { adapters, findAdapter, parseAudit } from './registry';

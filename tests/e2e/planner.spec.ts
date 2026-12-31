@@ -130,7 +130,7 @@ test('exports JSON that imports back to the same plan', async ({ planner }) => {
   const pending = planner.waitForEvent('download');
   await planner.getByRole('button', { name: 'Save plan' }).click();
   const file = await (await pending).path();
-  expect(readFileSync(file, 'utf8')).toContain('leeway-workspace');
+  expect(readFileSync(file, 'utf8')).toContain('gradsby-workspace');
   await planner.getByLabel('Open saved plan').setInputFiles(file);
   await expect(planner.getByRole('dialog')).toHaveCount(0);
   await expect(planner.getByRole('radio', { name: /Standard.*\$34,609/ })).toBeChecked();
@@ -146,6 +146,10 @@ test('all sheets open, and text meets WCAG AA contrast in both themes', async ({
   for (const theme of ['light', 'dark']) {
     await planner.evaluate((value) => {
       document.documentElement.dataset.theme = value;
+      // Colours fade between themes. Measuring halfway would report a mix nobody reads.
+      return Promise.all(document.getAnimations().map((fade) => fade.finished)).then(
+        (fades) => fades.length,
+      );
     }, theme);
     expect(await lowContrastText(planner), `${theme} theme`).toEqual([]);
   }

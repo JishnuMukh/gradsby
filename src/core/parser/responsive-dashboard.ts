@@ -1,5 +1,6 @@
 import { type Course, earnedCredits, requirementOf } from '../schema';
-import { finishAudit, sumCredits } from './build-audit';
+import { creditTotal, finishAudit, sumCredits } from './build-audit';
+import type { Catalog } from './catalog';
 import { normalizeCode } from './codes';
 import { CourseBook } from './course-book';
 import { DashboardReader } from './dashboard-reader';
@@ -7,17 +8,6 @@ import { createRedactor } from './redact';
 import { clean, textOf } from './text';
 import type { AuditAdapter, ParseResult } from './types';
 import { walkAudit } from './walk';
-
-function creditTotal(notes: readonly string[], word: 'required' | 'applied'): number | undefined {
-  const text = notes.join(' ');
-  const labelled = new RegExp(
-    `\\b(?:credits|hours|units)\\s+${word}\\s*:?\\s*(\\d{1,3}(?:\\.\\d+)?)`,
-    'i',
-  );
-  const sentence = /\b(\d{1,3}(?:\.\d+)?)\s+(?:credits|hours|units)\s+(?:are|is)\s+required\b/i;
-  const match = labelled.exec(text) ?? (word === 'required' ? sentence.exec(text) : null);
-  return match ? Number(match[1]) : undefined;
-}
 
 function schoolName(doc: Document): string {
   for (const image of doc.querySelectorAll('img[alt]')) {
@@ -52,9 +42,9 @@ function linkTitles(doc: Document, book: CourseBook): void {
 const QUARTERS =
   /\bwinter\s+(?:quarter\s+|term\s+)?\d{4}\b|\b\d{4}\s+winter\b|\bquarter\s+(?:hours|credits|units)\b/i;
 
-function parse(doc: Document, now: Date): ParseResult {
+function parse(doc: Document, now: Date, catalog?: Catalog): ParseResult {
   const redact = createRedactor(doc);
-  const book = new CourseBook(redact, now);
+  const book = new CourseBook(redact, now, catalog);
   linkTitles(doc, book);
   new DashboardReader(book).read(walkAudit(doc.body));
 
@@ -89,7 +79,7 @@ function parse(doc: Document, now: Date): ParseResult {
   const earned = earnedCredits({ applied, inProgress }, taken);
   if (QUARTERS.test(textOf(doc.body))) {
     book.warnings.add(
-      'This audit lists winter or quarter terms. Leeway plans semesters, so its dates and costs will be wrong for a school on quarters.',
+      'This audit lists winter or quarter terms. Gradsby plans semesters, so its dates and costs will be wrong for a school on quarters.',
     );
   }
   const edges = book.finishEdges();

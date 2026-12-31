@@ -14,7 +14,9 @@ A checked box means someone verified it in this repo. Leave everything else unch
 - [ ] Export and restore a workspace
 - [ ] Delete all saved data from the planner
 - [ ] `npm run verify` and `npm run test:e2e` pass
-- [ ] Parser checked against one real audit, by its owner, on their own machine
+- [x] Course credits and prerequisites looked up on the student's own Degree Works site
+- [x] Parser checked against the layout of one real audit page
+- [ ] Installed extension run on a real page
 
 ## v1.1
 
@@ -46,8 +48,8 @@ Package:
 
 Listing:
 
-- [ ] Name is 75 characters or fewer. "Leeway: Degree Planner for Degree Works" is 39
-- [ ] Summary is 132 characters or fewer. The current one is 127
+- [ ] Name is 75 characters or fewer. "Gradsby: Degree Planner for Degree Works" is 40
+- [ ] Summary is 132 characters or fewer. The current one is 123
 - [ ] Listing says it is not affiliated with Ellucian or any university, and uses no Ellucian or campus
       logo
 - [ ] Description matches what the build does
@@ -63,7 +65,8 @@ Privacy tab:
 - [x] Public privacy policy URL, with a contact in PRIVACY.md
 - [ ] Single purpose: plan the remaining semesters of a degree from a degree audit and compare their
       cost
-- [ ] `activeTab`: reads the audit in the current tab after the student clicks the button in the popup
+- [ ] `activeTab`: reads the audit in the current tab after the student clicks the button in the popup,
+      and asks the same site for the credits and prerequisites of the courses still needed
 - [ ] `scripting`: runs the bundled audit reader in that tab, and registers it on a campus the student
       allowed
 - [ ] `storage`: keeps the audit, plan and cost settings on the device

@@ -1,6 +1,7 @@
 import { clean } from './text';
 
-const SUBJECT = '[A-Z][A-Z&]{0,7}(?:\\s[A-Z&]{1,3})?';
+/** Courses taken through a partner school can post as `R512 201`, with digits in the subject. */
+export const SUBJECT = '(?:[A-Z]\\d{3}(?=\\s)|[A-Z][A-Z&]{0,7}(?:\\s[A-Z&]{1,3})?)';
 const NUMBER = '[A-Z]?\\d[0-9A-Z]{0,6}';
 const SEASON_SUBJECT = /^(?:SPRING|SUMMER|FALL|AUTUMN|WINTER)$/;
 const EXACT = new RegExp(`^(${SUBJECT})[\\s-]*(${NUMBER})\\*?$`);
@@ -100,10 +101,17 @@ export function parseCourseSpec(text: string): CourseSpec {
   };
 }
 
+/** Some requirements accept hundreds of courses. The audit has the full list. */
+const MOST_NAMED = 8;
+const NAMED_OF_MANY = 4;
+
 export function describeOptions(spec: CourseSpec): string {
-  const codes = spec.options.map(({ code }) =>
+  const total = spec.options.length;
+  const named = total > MOST_NAMED ? spec.options.slice(0, NAMED_OF_MANY) : spec.options;
+  const codes = named.map(({ code }) =>
     code === '@ @' ? 'Any course' : code.replace(/^@ /, 'Any '),
   );
+  if (named.length < total) codes.push(`${total - named.length} others listed in the audit`);
   const last = codes.pop();
   const list = codes.length > 0 ? `${codes.join(', ')} or ${last}` : (last ?? 'Any course');
   const attribute = spec.attribute ? ` with attribute ${spec.attribute}` : '';

@@ -1,5 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-  <rect x="3" y="3" width="90" height="90" rx="10" fill="#fdfcfa" stroke="#16191d" stroke-width="6"/>
-  <path d="M18 30h24M54 54h24M54 72h24" stroke="#8a8a82" stroke-width="5"/>
-  <path d="M18 72h18V51h21V30h21" fill="none" stroke="#0e6245" stroke-width="12" stroke-linejoin="miter"/>
+  <clipPath id="tile"><rect width="96" height="96" rx="22"/></clipPath>
+  <g clip-path="url(#tile)">
+    <path d="M0 0h96v96H0z" fill="#0f7fb4"/>
+    <path d="M52 0c-2 18 16 22 20 36s14 20 24 22V0z" fill="#ffe2a3"/>
+    <path d="M18 78C18 52 34 40 60 36" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="64" cy="35" r="14" fill="#ff6f43" stroke="#fff" stroke-width="7"/>
+  </g>
 </svg>

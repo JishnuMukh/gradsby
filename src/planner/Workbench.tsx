@@ -58,7 +58,7 @@ function AuditSwitcher(
     <label className="flex min-w-0 items-center gap-2">
       <span className="sr-only">Audit</span>
       <select
-        className="h-8 min-w-0 max-w-[46ch] truncate rounded-md border border-rule-strong bg-sheet px-2 font-medium"
+        className="h-9 min-w-0 max-w-[46ch] truncate rounded-md bg-sheet px-2.5 font-semibold text-ink shadow-float"
         value={isSample ? 'sample' : 'saved'}
         onChange={(event) => (event.target.value === 'sample' ? onOpenSample() : onOpenSaved())}
       >
@@ -74,10 +74,10 @@ function AuditSwitcher(
 function CreditSummary({ state }: { state: PlannerState }) {
   const { creditsEarned, creditsInProgress } = state.audit;
   return (
-    <p className="whitespace-nowrap text-ink-2">
-      <span className="figure text-ink">{creditsEarned}</span> earned,{' '}
-      <span className="figure text-ink">{creditsInProgress}</span> in progress,{' '}
-      <span className="figure font-semibold text-ink">{creditsLeft(state.audit)}</span> left
+    <p className="whitespace-nowrap rounded-md bg-deck px-2.5 py-1 text-foam-2">
+      <span className="figure text-foam">{creditsEarned}</span> earned,{' '}
+      <span className="figure text-foam">{creditsInProgress}</span> in progress,{' '}
+      <span className="figure font-semibold text-foam">{creditsLeft(state.audit)}</span> left
     </p>
   );
 }
@@ -103,7 +103,7 @@ function AuditNotes({ notes, onDismiss }: { notes: string[]; onDismiss: () => vo
   return (
     <section
       aria-label="Notes from reading your courses"
-      className="flex max-h-48 items-start justify-between gap-4 overflow-y-auto border-warn border-b bg-warn-wash px-4 py-2"
+      className="panel mx-3 flex max-h-48 shrink-0 items-start justify-between gap-4 overflow-y-auto bg-warn-wash px-4 py-2.5 wide:mx-5"
     >
       <div>
         <ul>
@@ -179,14 +179,19 @@ export function Workbench(props: WorkbenchProps) {
   }
 
   return (
-    <div className="flex min-h-dvh min-w-[600px] flex-col wide:h-dvh">
-      <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-rule border-b px-4 py-2">
+    <div className="on-scene isolate bg-sea flex min-h-dvh min-w-[600px] flex-col gap-3 pb-3 wide:h-dvh wide:pb-5">
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 -z-10 bg-(image:--scene-planner) bg-cover bg-left wide:bg-center"
+      />
+      <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-3 wide:px-5">
         <Wordmark />
         <AuditSwitcher {...props} />
         <CreditSummary state={state} />
         <nav aria-label="Edit this plan" className="ml-auto flex gap-2">
           <Button
             ref={addButton}
+            variant="float"
             onClick={() => {
               select(null);
               setAdding(true);
@@ -194,13 +199,19 @@ export function Workbench(props: WorkbenchProps) {
           >
             Add course
           </Button>
-          <Button onClick={() => setSheet('costs')}>Edit costs</Button>
-          <Button onClick={() => setSheet('aid')}>Edit aid</Button>
-          <Button onClick={() => setSheet('data')}>Data and settings</Button>
+          <Button variant="float" onClick={() => setSheet('costs')}>
+            Edit costs
+          </Button>
+          <Button variant="float" onClick={() => setSheet('aid')}>
+            Edit aid
+          </Button>
+          <Button variant="float" onClick={() => setSheet('data')}>
+            Data and settings
+          </Button>
         </nav>
       </header>
       {props.saveFailed ? (
-        <p role="alert" className="border-stop border-b bg-stop-wash px-4 py-2">
+        <p role="alert" className="panel mx-3 bg-stop-wash px-4 py-2.5 wide:mx-5">
           Changes could not be saved in this browser. Open Data and settings, then Save plan, to
           keep them.
         </p>
@@ -215,12 +226,12 @@ export function Workbench(props: WorkbenchProps) {
         <ScenarioStrip
           scenarios={view.scenarios}
           activeId={view.active.scenario.id}
-          fullTimeCredits={aid.fullTimeCreditsPerTerm}
+          startTerm={audit.startTerm}
           onActivate={(id) => dispatch({ type: 'activate', id })}
         />
       )}
-      <div className="min-h-0 flex-1 wide:grid wide:grid-cols-[minmax(0,1fr)_456px]">
-        <main className="flex min-h-0 flex-col border-rule-strong border-b wide:border-r wide:border-b-0">
+      <div className="min-h-0 flex-1 space-y-3 px-3 wide:grid wide:grid-cols-[minmax(0,1fr)_420px] roomy:grid-cols-[minmax(0,1fr)_468px] wide:gap-4 wide:space-y-0 wide:px-5">
+        <main className="flex min-h-0 flex-col gap-3">
           {done ? null : (
             <PlanToolbar
               scenario={scenario}
@@ -240,7 +251,7 @@ export function Workbench(props: WorkbenchProps) {
               onAddElectives={() => dispatchFromCheck({ type: 'add-electives' })}
             />
           ) : (
-            <div className="h-[520px] wide:h-auto wide:min-h-0 wide:flex-1">
+            <div className="-mx-3 h-[560px] overflow-clip wide:mr-0 wide:-ml-5 wide:h-auto wide:min-h-0 wide:flex-1">
               <ReactFlowProvider>
                 <PlanMap
                   audit={audit}
@@ -259,18 +270,20 @@ export function Workbench(props: WorkbenchProps) {
               </ReactFlowProvider>
             </div>
           )}
-          <ChangeBar
-            status={state.status}
-            canUndo={state.history.length > 0}
-            canReset={state.custom !== null}
-            onUndo={() => dispatch({ type: 'undo' })}
-            onReset={() => dispatch({ type: 'reset-plan' })}
-          />
-          {done ? null : <Legend />}
+          <div className="rounded-lg bg-deck-strong">
+            <ChangeBar
+              status={state.status}
+              canUndo={state.history.length > 0}
+              canReset={state.custom !== null}
+              onUndo={() => dispatch({ type: 'undo' })}
+              onReset={() => dispatch({ type: 'reset-plan' })}
+            />
+            {done ? null : <Legend />}
+          </div>
         </main>
         <aside
           aria-label="Course and cost details"
-          className="space-y-4 px-4 py-3 wide:overflow-y-auto"
+          className="panel space-y-5 p-5 wide:max-h-full wide:self-start wide:overflow-y-auto"
         >
           {adding ? (
             <AddCourse

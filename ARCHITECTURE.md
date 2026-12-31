@@ -3,7 +3,7 @@
 ## Data flow
 
 ```
- campus audit page                       Leeway popup
+ campus audit page                       Gradsby popup
         |                                       |
         |   activeTab + scripting, on click     |
         |<--------------------------------------+
@@ -12,6 +12,8 @@
  content script
    picks an AuditAdapter
    parse(doc, now) -> ParseResult
+   lookUpCourses(codes) -> Catalog, from the same site
+   parse(doc, now, catalog) -> ParseResult
         |
         | DegreeAudit, no name, ID or GPA
         v
@@ -29,14 +31,15 @@
  background service worker: registers the content script on allowed campuses, opens the planner
 ```
 
-Nothing leaves the browser. Parsing, planning and cost math are plain functions in `src/core`, so they
+The only requests Gradsby makes go from the content script to the campus site it runs on, one per
+remaining course, after the student chooses to read the audit. They carry a course code. Parsing, planning and cost math are plain functions in `src/core`, so they
 run in Vitest without Chrome.
 
 ## Contexts
 
 | Context | Does | Does not |
 | --- | --- | --- |
-| Content script | Reads the audit, saves it, shows one button on allowed campuses | Load React or theme CSS, change anything else on the page |
+| Content script | Reads the audit, looks up its remaining courses on the same site, saves it, shows one button on allowed campuses | Load React or theme CSS, change anything else on the page |
 | Popup | Starts a read, opens the planner or sample, asks for campus access | Plan or price anything |
 | Planner tab | All planning, editing and export | Touch the campus page |
 | Background | Registers the content script, opens or focuses the planner | Hold state between events |
@@ -83,7 +86,7 @@ open planner listens with `watchWork` and reloads its copy when another tab, the
 page saves or deletes. Without this, an idle tab would write its older copy back.
 
 A new read does not erase a student's work. `carryOverEdits` keeps added, corrected and removed courses,
-added prerequisites and a chosen start term. `refitPlan` then fits the custom plan to the new audit.
+added and removed prerequisites and a chosen start term. `refitPlan` then fits the custom plan to the new audit.
 Reader warnings are stored in `audit.notes`, so they show however the planner is opened.
 
 A read that would replace a different plan (pasted courses, another degree or another school) saves
@@ -128,7 +131,7 @@ interface AuditAdapter {
   id: string;
   label: string;
   canParse(doc: Document): boolean;
-  parse(doc: Document, now: Date): ParseResult;
+  parse(doc: Document, now: Date, catalog?: Catalog): ParseResult;
 }
 ```
 
@@ -148,7 +151,8 @@ counts as met.
    adds none. Slack is `longest - depth - chainLength`.
 4. **Bottleneck.** Zero slack, with at least two courses depending on it.
 5. **Packing.** List scheduling fills each term from the ready courses, longest chain first, within the
-   credit cap and the seasons offered. It tries two ways of filling a term and keeps the better result.
+   credit cap and the seasons offered. When nothing else decides, lower-numbered courses go first and
+   open electives are spread between them. That is a tie-break, never a prerequisite. It tries two ways of filling a term and keeps the better result.
    A short last term is topped up from earlier ones when nothing breaks.
 6. **Target term.** With a target, the packer raises one uniform cap from 1 credit and stops at the
    first that places everything by then. That gives the lightest even load. Without a target it packs

@@ -1,4 +1,5 @@
 import '../../assets/theme.css';
+import './popup.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { readValid } from '../../src/platform/storage';

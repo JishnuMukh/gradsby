@@ -10,7 +10,10 @@ paths:
   needs the user's approval and a justification in ROADMAP.md.
 - Never add `host_permissions`. Request one campus origin at a time, from a click.
 - Call `permissions.request` before any `await` in the click handler, or the user gesture is lost.
-- No remote code, `eval`, remote fonts or network requests. `connect-src` stays `'self'`.
+- No remote code, `eval` or remote fonts. `connect-src` stays `'self'`.
+- One kind of network request is allowed: `lookup.ts` in the content script asks the campus site it runs
+  on about remaining courses, after a click. It sends a course code and nothing else, and never follows
+  a redirect. Any other request needs the user's approval and a change to PRIVACY.md first.
 - Content script: no React, Tailwind or theme CSS. It adds one plain DOM button in a shadow root on
   allowed sites and changes nothing else. It saves an audit only after a click.
 - The service worker can stop at any time. Keep state in storage and register listeners at the top

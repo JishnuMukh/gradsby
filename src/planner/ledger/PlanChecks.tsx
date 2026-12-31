@@ -60,7 +60,7 @@ function gradeChecks(audit: DegreeAudit, onAnswer: PlanChecksProps['onAnswer']):
       key: `unclear-${id}`,
       text: many
         ? `${id}${term}`
-        : `The audit has no grade Leeway can read for ${id}${term}. Did you pass it?`,
+        : `The audit has no grade Gradsby can read for ${id}${term}. Did you pass it?`,
       actions: [
         { label: 'Passed', subject: id, run: () => onAnswer([id], true) },
         { label: 'Not passed', subject: id, run: () => onAnswer([id], false) },
@@ -70,7 +70,7 @@ function gradeChecks(audit: DegreeAudit, onAnswer: PlanChecksProps['onAnswer']):
   if (!many) return questions;
   const all: Check = {
     key: 'unclear-all',
-    text: `${open.length} courses have no grade Leeway can read. If you passed all of them, answer once.`,
+    text: `${open.length} courses have no grade Gradsby can read. If you passed all of them, answer once.`,
     actions: [
       {
         label: 'Passed all',
@@ -108,8 +108,9 @@ function auditChecks(props: PlanChecksProps): Check[] {
       text: (
         <>
           The courses in this plan add up to <span className="figure">{surplus}</span> more credits
-          than your degree needs, so this plan may be too long and cost too much. One course often
-          meets two requirements. Select each extra course and choose Not needed.
+          than your degree needs, so this plan may be too long and cost too much. Some courses carry
+          fewer credits than Gradsby assumed, and one course can meet two requirements. Select a
+          course to correct its credits, or choose Not needed.
         </>
       ),
     });
@@ -167,7 +168,7 @@ function catalogChecks({ audit }: PlanChecksProps): Check[] {
   if (lacksPrerequisites(audit)) {
     checks.push({
       key: 'prerequisites',
-      text: 'No prerequisites link your remaining courses. Degree Works rarely lists them. Select a course to add its prerequisites, or drag from the edge of one course to another.',
+      text: 'No prerequisites link your remaining courses. If you know of any, select a course to add its prerequisites, or drag from the edge of one course to another.',
     });
   }
   if (remainingCourses(audit).every((course) => course.offered.length === 3)) {
@@ -230,8 +231,8 @@ export function PlanChecks(props: PlanChecksProps) {
   ];
   if (checks.length === 0) return null;
   return (
-    <section aria-label="Missing information" className="border border-rule-strong px-3 py-2.5">
-      <h2 className="font-bold font-display text-[13px]">Check before you rely on this plan</h2>
+    <section aria-label="Missing information" className="rounded-md bg-well px-4 py-3">
+      <h2 className="font-bold font-display text-[15px]">Check before you rely on this plan</h2>
       <ul className="mt-1 space-y-2">
         {checks.map((check) => (
           <CheckRow key={check.key} check={check} />

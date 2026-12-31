@@ -41,7 +41,7 @@ const STATUSES = [
 ] as const satisfies readonly { value: CourseStatus; label: string }[];
 const SEASONS: Season[] = ['Fall', 'Spring', 'Summer'];
 const SOURCE_NOTE: Record<PrereqEdge['source'], string> = {
-  audit: 'from the audit',
+  audit: 'from Degree Works',
   user: 'added by you',
   sample: 'sample data',
 };
@@ -103,7 +103,7 @@ function PrerequisiteEditor(
         </label>
         <select
           id={id}
-          className="figure h-8 min-w-0 flex-1 rounded-md border border-rule-strong bg-sheet px-1.5"
+          className="figure h-9 min-w-0 flex-1 rounded-md border border-rule-strong bg-sheet px-2"
           value={choice}
           onChange={(event) => setChoice(event.target.value)}
         >
@@ -146,20 +146,23 @@ export function CourseInspector(props: CourseInspectorProps) {
       ref={section}
       tabIndex={-1}
       aria-labelledby="inspector-title"
-      className="border-rule-strong border-b pb-4 outline-none"
+      className="border-rule border-b pb-5 outline-none"
       onKeyDown={(event) => {
         if (event.key === 'Escape') onClose();
       }}
     >
       <div className="flex items-start justify-between gap-3">
-        <h2 id="inspector-title" className="font-bold font-display text-[15px] leading-tight">
-          <span className="figure block text-[13px]">{course.code}</span>
+        <h2
+          id="inspector-title"
+          className="font-bold font-display text-[22px] leading-tight tracking-tight"
+        >
+          <span className="figure block text-[14px] text-ink-2 tracking-normal">{course.code}</span>
           {course.title}
         </h2>
         <Button onClick={onClose}>Close</Button>
       </div>
       {block ? <p className="mt-1 text-ink-2">{block.title}</p> : null}
-      <div className="mt-2">
+      <div className="mt-3">
         <Segmented
           label="Status"
           value={course.status === 'transfer' ? 'completed' : course.status}
@@ -181,7 +184,7 @@ export function CourseInspector(props: CourseInspectorProps) {
             <label htmlFor={termId}>Take it in</label>
             <select
               id={termId}
-              className="h-8 rounded-md border border-rule-strong bg-sheet px-1.5"
+              className="h-9 rounded-md border border-rule-strong bg-sheet px-2"
               value={term ? termKey(term) : ''}
               onChange={(event) =>
                 onMove(event.target.value ? termFromKey(event.target.value) : null)

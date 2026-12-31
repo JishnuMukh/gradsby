@@ -1,10 +1,13 @@
 import { type ComponentProps, type ReactNode, useEffect, useId, useState } from 'react';
 
 const BUTTON =
-  'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-45';
+  'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-3.5 text-[13px] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45';
 const VARIANT = {
-  primary: 'border-ink bg-ink text-paper enabled:hover:opacity-85 enabled:active:opacity-70',
+  primary:
+    'border-accent bg-accent text-accent-ink enabled:hover:brightness-95 enabled:active:brightness-90',
   plain: 'border-rule-strong bg-sheet text-ink enabled:hover:bg-well enabled:active:bg-rule',
+  float:
+    'border-transparent bg-sheet text-ink shadow-float enabled:hover:bg-well enabled:active:bg-rule',
   quiet: 'border-transparent bg-transparent text-ink enabled:hover:bg-well enabled:active:bg-rule',
   danger: 'border-stop bg-sheet text-stop enabled:hover:bg-stop-wash enabled:active:border-ink',
 } as const;
@@ -34,12 +37,12 @@ export function Segmented<T extends string>({
 }: SegmentedProps<T>) {
   const name = useId();
   return (
-    <fieldset className="inline-flex h-8 rounded-md border border-rule-strong bg-sheet">
+    <fieldset className="inline-flex h-9 rounded-md bg-well p-1">
       <legend className="sr-only">{label}</legend>
       {options.map((option) => (
         <label
           key={option.value}
-          className="flex cursor-pointer items-center border-rule-strong border-l px-2.5 font-medium first-of-type:border-l-0 hover:bg-well has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+          className="flex cursor-pointer items-center rounded-sm px-2 font-semibold text-ink-2 roomy:px-2.5 transition-colors duration-150 hover:text-ink has-checked:bg-ink has-checked:text-sheet has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
         >
           <input
             type="radio"
@@ -99,7 +102,7 @@ export function NumberField(props: NumberFieldProps) {
         {label}
         {hint ? <span className="block text-[12px] text-ink-2">{hint}</span> : null}
       </label>
-      <span className="figure flex h-8 w-32 items-center rounded-md border border-rule-strong bg-sheet px-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+      <span className="figure flex h-9 w-32 items-center rounded-md border border-rule-strong bg-sheet px-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
         {prefix ? <span className="text-ink-2">{prefix}</span> : null}
         <input
           id={id}
@@ -142,7 +145,7 @@ export function CheckField({ label, checked, onChange, disabled = false }: Check
     >
       <input
         type="checkbox"
-        className="size-4 accent-(--ink)"
+        className="size-4 accent-(--ink) [color-scheme:light]"
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}

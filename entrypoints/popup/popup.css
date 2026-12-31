@@ -1,0 +1,8 @@
+/* The popup has its own crop, so it never loads the planner's full-size picture. */
+:root {
+  --scene-popup: url("/scene/popup-day.webp");
+}
+
+:root[data-theme="dark"] {
+  --scene-popup: url("/scene/popup-dusk.webp");
+}

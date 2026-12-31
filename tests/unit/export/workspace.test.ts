@@ -10,7 +10,7 @@ import { makePlan, NO_AID, TUITION } from '../finance/builders';
 
 const { audit, scenario } = makePlan({ '2027-Fall': [3, 3] });
 const workspace: Workspace = {
-  format: 'leeway-workspace',
+  format: 'gradsby-workspace',
   version: 1,
   audit,
   tuition: TUITION,
@@ -81,7 +81,7 @@ describe('parseImport', () => {
     for (const text of ['null', '[]', '{}', '"text"']) {
       expect(parseImport(text)).toEqual({
         kind: 'error',
-        errors: ['This is not a Leeway workspace or degree audit file.'],
+        errors: ['This is not a Gradsby workspace or degree audit file.'],
       });
     }
     expect(parseImport(JSON.stringify({ ...audit, program: 5 }))).toMatchObject({

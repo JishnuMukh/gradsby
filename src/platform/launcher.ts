@@ -1,6 +1,6 @@
 import { browser } from '#imports';
 
-const SCRIPT_ID = 'leeway-launcher';
+const SCRIPT_ID = 'gradsby-launcher';
 export const CONTENT_SCRIPT = '/content-scripts/degreeworks.js';
 /** Chrome's own settings can grant `https://*.edu/*` at once, so a leading wildcard counts too. */
 const EDU_ORIGIN = /^https:\/\/(?:\*\.)?(?:[a-z0-9-]+\.)*edu\/\*$/i;
@@ -39,7 +39,7 @@ let queue: Promise<void> = Promise.resolve();
 export function syncLauncher(): Promise<void> {
   queue = queue
     .then(register)
-    .catch((error: unknown) => console.error('Leeway could not register its button', error));
+    .catch((error: unknown) => console.error('Gradsby could not register its button', error));
   return queue;
 }
 
@@ -56,6 +56,6 @@ export async function injectIntoOpenTabs(origins: readonly string[]): Promise<vo
     tabs.flatMap((tab) => (tab.id === undefined ? [] : [injectReader(tab.id)])),
   );
   for (const result of results) {
-    if (result.status === 'rejected') console.warn('Leeway skipped a tab', result.reason);
+    if (result.status === 'rejected') console.warn('Gradsby skipped a tab', result.reason);
   }
 }
