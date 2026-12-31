@@ -279,6 +279,7 @@ export function PlanMap(props: PlanMapProps) {
         preventScrolling={props.scrollsWithWheel}
         minZoom={MIN_ZOOM}
         maxZoom={1.6}
+        attributionPosition="bottom-left"
       >
         <Controls
           showInteractive={false}

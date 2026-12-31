@@ -12,6 +12,7 @@ import {
   DegreeAuditSchema,
   type PrereqEdge,
   removeCourse,
+  replacesOtherWork,
   surplusCredits,
   unlistedCredits,
   withElectives,
@@ -342,4 +343,23 @@ it('can always load what an edit saved', () => {
   const large = { ...saved, creditsRequired: 399, creditsEarned: 300, totalIsSum: true };
   const edited = addCourse(large, { code: 'ART 101', title: '', credits: 30 });
   expect(DegreeAuditSchema.safeParse(edited).success).toBe(true);
+});
+
+describe('replacesOtherWork', () => {
+  const pasted: DegreeAudit = { ...saved, source: 'manual', program: '', schoolName: '' };
+
+  it('is false for a newer read of the same degree, which keeps the edits', () => {
+    expect(replacesOtherWork(saved, { ...saved, creditsEarned: 90 })).toBe(false);
+  });
+
+  it('is false when nothing but the sample was open', () => {
+    expect(replacesOtherWork(null, saved)).toBe(false);
+    expect(replacesOtherWork(sampleAudit, saved)).toBe(false);
+  });
+
+  it('is true for pasted courses, another degree and another school', () => {
+    expect(replacesOtherWork(pasted, saved)).toBe(true);
+    expect(replacesOtherWork({ ...saved, program: 'B.A. History' }, saved)).toBe(true);
+    expect(replacesOtherWork({ ...saved, schoolName: 'Another College' }, saved)).toBe(true);
+  });
 });

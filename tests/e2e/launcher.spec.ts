@@ -161,3 +161,77 @@ test('clearing local data empties storage and returns to the start screen', asyn
   await expect(page.getByRole('button', { name: 'Open sample audit' })).toBeVisible();
   expect(await page.evaluate(() => chrome.storage.local.get())).toEqual({});
 });
+
+async function pasteCourses(context: BrowserContext, extensionId: string): Promise<void> {
+  const planner = await context.newPage();
+  await planner.goto(`chrome-extension://${extensionId}/planner.html`);
+  await planner.getByRole('button', { name: 'Paste courses' }).click();
+  await planner.getByRole('textbox').fill('CS 101\nCS 102');
+  await planner.getByRole('button', { name: 'Plan these courses' }).click();
+  await expect(planner.getByRole('radio', { name: /Standard/ })).toBeChecked();
+  await expect.poll(() => savedSource(context)).toBe('manual');
+}
+
+/** Read in the worker, because an open planner reloads itself when saved work changes. */
+const savedSource = (context: BrowserContext) =>
+  context.serviceWorkers()[0]?.evaluate(async () => {
+    const { audit } = await chrome.storage.local.get<{ audit?: { source: string } }>('audit');
+    return audit?.source;
+  });
+
+test('a script on the campus page cannot press the button', async ({ context, extensionId }) => {
+  await pasteCourses(context, extensionId);
+  const campus = await openCampusPage(context, FIXTURE);
+  await expect(campus.getByRole('button', { name: 'Open in Leeway' })).toBeVisible();
+  const pages = context.pages().length;
+  await campus.evaluate(() => {
+    const root = document.getElementById('leeway-launcher')?.shadowRoot;
+    for (const button of root?.querySelectorAll('button') ?? []) button.click();
+  });
+  await campus.waitForTimeout(1000);
+  expect(await savedSource(context)).toBe('manual');
+  expect(context.pages()).toHaveLength(pages);
+  await expect(campus.getByRole('button', { name: 'Open in Leeway' })).toBeVisible();
+});
+
+test('the page button asks before replacing a different plan', async ({ context, extensionId }) => {
+  await pasteCourses(context, extensionId);
+  const campus = await openCampusPage(context, FIXTURE);
+  const open = campus.getByRole('button', { name: 'Open in Leeway' });
+  await open.click();
+  await expect(campus.getByText('This replaces the courses and plan you have saved')).toBeVisible();
+  await expect(campus.getByRole('button', { name: 'Keep it' })).toBeFocused();
+  await campus.keyboard.press('Enter');
+  await expect(open).toBeFocused();
+  expect(await savedSource(context)).toBe('manual');
+
+  await open.click();
+  await campus.getByRole('button', { name: 'Replace it' }).click();
+  await expect.poll(() => savedSource(context)).toBe('degree-works');
+  await expect(campus.getByText('This replaces the courses')).toHaveCount(0);
+});
+
+test('the popup asks before replacing a different plan', async ({ context, extensionId }) => {
+  await pasteCourses(context, extensionId);
+  await openCampusPage(context, FIXTURE);
+  const popup = await context.newPage();
+  // The popup is a tab here, so it is told that the campus tab is the one in front.
+  await popup.addInitScript((origin) => {
+    const query = chrome.tabs.query.bind(chrome.tabs);
+    const front = async () => (await query({})).filter((tab) => tab.url?.startsWith(origin));
+    Object.assign(chrome.tabs, { query: front });
+  }, CAMPUS_ORIGIN);
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await expect(popup.getByText(/Courses pasted/)).toBeVisible();
+  const read = popup.getByRole('button', { name: 'Read this audit' });
+  await read.click();
+  await expect(popup.getByRole('alert')).toContainText('(Your courses)');
+  await popup.getByRole('button', { name: 'Keep it' }).click();
+  await expect(read).toBeVisible();
+  expect(await savedSource(context)).toBe('manual');
+
+  await read.click();
+  await popup.getByRole('button', { name: 'Replace it' }).click();
+  await expect(popup.getByText(/Audit saved/)).toBeVisible();
+  expect(await savedSource(context)).toBe('degree-works');
+});

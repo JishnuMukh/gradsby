@@ -1,6 +1,6 @@
 import type { ContentScriptContext } from '#imports';
 import { findAdapter, parseAudit } from '../../src/core/parser';
-import { carryOverEdits } from '../../src/core/schema';
+import { carryOverEdits, replacesOtherWork } from '../../src/core/schema';
 import {
   isOwnSender,
   LauncherStatusSchema,
@@ -13,27 +13,33 @@ import { createLauncher, HOST_ID, type Launcher, placeLauncher } from './launche
 
 const SETTLE_MS = 400;
 
-async function readAndSave(): Promise<ReadAuditReply> {
+async function readAndSave(replace: boolean): Promise<ReadAuditReply> {
   const result = parseAudit(document, new Date());
-  if (!result.ok) return { ok: false, errors: result.errors };
+  if (!result.ok) return { status: 'failed', errors: result.errors };
   try {
-    await auditItem.setValue(carryOverEdits(await readValid.audit(), result.audit));
+    const saved = await readValid.audit();
+    if (!replace && replacesOtherWork(saved, result.audit)) return { status: 'replaces' };
+    await auditItem.setValue(carryOverEdits(saved, result.audit));
   } catch (error) {
     console.error('Leeway could not save the audit', error);
     return {
-      ok: false,
+      status: 'failed',
       errors: ['The audit was read but could not be saved. Reload the page and try again.'],
     };
   }
-  return { ok: true, warnings: result.warnings };
+  return { status: 'saved', warnings: result.warnings };
 }
 
-async function openFromPage(launcher: Launcher): Promise<void> {
+async function openFromPage(launcher: Launcher, replace: boolean): Promise<void> {
   launcher.setBusy(true);
   launcher.showStatus('');
   try {
-    const reply = await readAndSave();
-    if (!reply.ok) {
+    const reply = await readAndSave(replace);
+    if (reply.status === 'replaces') {
+      launcher.askToReplace();
+      return;
+    }
+    if (reply.status === 'failed') {
       launcher.showStatus(reply.errors.join(' '));
       return;
     }
@@ -56,7 +62,8 @@ async function launcherEnabled(): Promise<boolean> {
 
 function mountLauncher(ctx: ContentScriptContext): void {
   const launcher = createLauncher({
-    onOpen: () => void openFromPage(launcher),
+    onOpen: () => void openFromPage(launcher, false),
+    onReplace: () => void openFromPage(launcher, true),
     onDismiss: () => {
       observer.disconnect();
       launcher.host.remove();
@@ -98,8 +105,9 @@ export default defineContentScript({
       sendResponse: (reply: ReadAuditReply) => void,
     ): boolean => {
       if (!isOwnSender(sender, browser.runtime.id)) return false;
-      if (parseMessage(raw)?.type !== 'read-audit') return false;
-      void readAndSave().then(sendResponse);
+      const message = parseMessage(raw);
+      if (message?.type !== 'read-audit') return false;
+      void readAndSave(message.replace).then(sendResponse);
       return true;
     };
     browser.runtime.onMessage.addListener(onMessage);

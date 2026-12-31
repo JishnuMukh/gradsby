@@ -219,7 +219,7 @@ export function Workbench(props: WorkbenchProps) {
           onActivate={(id) => dispatch({ type: 'activate', id })}
         />
       )}
-      <div className="min-h-0 flex-1 wide:grid wide:grid-cols-[minmax(0,1fr)_440px]">
+      <div className="min-h-0 flex-1 wide:grid wide:grid-cols-[minmax(0,1fr)_456px]">
         <main className="flex min-h-0 flex-col border-rule-strong border-b wide:border-r wide:border-b-0">
           {done ? null : (
             <PlanToolbar
